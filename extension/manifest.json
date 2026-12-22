@@ -1,0 +1,27 @@
+{
+  "manifest_version": 3,
+  "name": "LiveWiki Alter",
+  "version": "0.1.0",
+  "description": "Summarize YouTube videos, PDFs and web pages with your own LLM. 내 LLM으로 유튜브·PDF·웹페이지를 요약하고 정리합니다.",
+  "minimum_chrome_version": "133",
+  "icons": { "16": "icons/16.png", "48": "icons/48.png", "128": "icons/128.png" },
+  "action": { "default_title": "LiveWiki Alter" },
+  "background": { "service_worker": "background.js" },
+  "side_panel": { "default_path": "app.html?panel" },
+  "content_scripts": [
+    { "matches": ["https://www.youtube.com/*"], "js": ["youtube-panel.js"], "run_at": "document_idle" }
+  ],
+  "web_accessible_resources": [
+    { "resources": ["app.html"], "matches": ["https://www.youtube.com/*"] }
+  ],
+  "permissions": [
+    "storage",
+    "unlimitedStorage",
+    "sidePanel",
+    "activeTab",
+    "scripting",
+    "declarativeNetRequestWithHostAccess"
+  ],
+  "host_permissions": ["https://www.youtube.com/*"],
+  "optional_host_permissions": ["https://*/*", "http://*/*"]
+}

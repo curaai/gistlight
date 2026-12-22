@@ -1,0 +1,86 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { applyTranslation, batches, clock, inline, numbered, parse, parseRef, sourceText, toMarkdown, toSrt } from '../extension/lib/summary.js';
+
+const RAW = `# SUMMARY
+- First ==point==.
+- Second point.
+- Third point.
+
+# TIMELINE
+## [00:00] Opening
+- [00:19] Says hello
+- [01:02:03] Much later
+## [05:07 - 06:00] Middle
+- No marker here
+
+# ARTICLE
+## 🚀 Start
+A paragraph with ==key phrase== and **bold**. [00:19]
+
+# MAP
+- Root
+  - A
+    - A1
+  - B
+
+# QUESTIONS
+- Why?
+`;
+
+test('parses a full reply', () => {
+  const content = parse(RAW);
+  assert.equal(content.summary.length, 3);
+  assert.deepEqual(content.timeline[0], {
+    ref: '00:00',
+    text: 'Opening',
+    body: [{ ref: '00:19', text: 'Says hello' }, { ref: '01:02:03', text: 'Much later' }],
+  });
+  assert.equal(content.timeline[1].ref, '05:07 - 06:00');
+  assert.deepEqual(content.timeline[1].body, [{ ref: null, text: 'No marker here' }]);
+  assert.equal(content.article[0].text, '🚀 Start');
+  assert.deepEqual(content.map, { text: 'Root', children: [{ text: 'A', children: [{ text: 'A1', children: [] }] }, { text: 'B', children: [] }] });
+  assert.deepEqual(content.questions, ['Why?']);
+});
+
+test('never throws on a partly streamed reply', () => {
+  for (let end = 0; end <= RAW.length; end++) parse(RAW.slice(0, end));
+});
+
+test('tolerates sloppy models', () => {
+  assert.deepEqual(parse('<think>hm\n# SUMMARY\n- no</think>\n**SUMMARY**\n* yes').summary, ['yes']);
+  assert.equal(parse('Just prose.').article[0].body[0], 'Just prose.');
+  assert.equal(parse('<think>still thinking').article.length, 0);
+});
+
+test('reads markers', () => {
+  assert.deepEqual(parseRef('1:02:03'), { s: 3723 });
+  assert.deepEqual(parseRef('05:07 - 06:00'), { s: 307 });
+  assert.deepEqual(parseRef('p.4, p.5'), { p: 4 });
+  assert.equal(clock(3723), '1:02:03');
+  assert.deepEqual(inline('see [12] and [p. 4]').map((piece) => piece.type), ['text', 'ref']); // [12] is a citation
+});
+
+test('exports Markdown with links into the video', () => {
+  const text = toMarkdown({ title: 'T', type: 'youtube', url: 'https://www.youtube.com/watch?v=x', raw: RAW });
+  assert.match(text, /\[00:19\]\(https:\/\/www\.youtube\.com\/watch\?v=x&t=19s\) Says hello/);
+  assert.match(text, /\*\*key phrase\*\*/);
+  assert.doesNotMatch(toMarkdown({ title: 'T', type: 'web', raw: RAW }, 'article'), /Opening/);
+});
+
+test('marks the source with times or pages', () => {
+  assert.match(sourceText({ title: 'a"b' }, { lines: [{ s: 65, x: 'hi' }] }), /title="a'b">\n\[01:05\] hi/);
+  assert.match(sourceText({ title: '' }, { lines: [{ p: 2, x: 'hi' }] }), /\[p\.2\]\nhi/);
+});
+
+test('writes SRT', () => {
+  assert.equal(toSrt([{ s: 1.5, d: 2, x: 'hi' }]), '1\n00:00:01,500 --> 00:00:03,500\nhi\n');
+});
+
+test('translates in batches and survives skipped entries', () => {
+  const lines = ['aaaa', 'bbbb', 'cccc'].map((x, s) => ({ s, x }));
+  assert.deepEqual(batches(lines, 8).map((batch) => batch.length), [2, 1]);
+  assert.deepEqual(batches([{ x: 'longer than the limit' }], 5).length, 1);
+  assert.equal(numbered(lines.slice(0, 2)), '<source>\n1| aaaa\n2| bbbb\n</source>');
+  assert.deepEqual(applyTranslation(lines, 'Sure!\n1| 가\n나\n3| 다').map((line) => line.x), ['가\n나', 'bbbb', '다']);
+});

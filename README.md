@@ -1,0 +1,163 @@
+<div align="center">
+
+<img src="docs/icon.svg" width="88" alt="LiveWiki Alter 아이콘">
+
+# LiveWiki Alter
+
+**유튜브 영상, PDF, 웹페이지를 내 LLM으로 요약하고 정리하는 크롬 확장 프로그램**
+
+[![License: MIT](https://img.shields.io/badge/license-MIT-0b6b57)](LICENSE)
+![Manifest V3](https://img.shields.io/badge/manifest-V3-0b6b57)
+![Chrome 133+](https://img.shields.io/badge/chrome-133%2B-0b6b57)
+![No build step](https://img.shields.io/badge/build-none-0b6b57)
+
+한국어 · [English](README.en.md)
+
+<img src="docs/images/youtube.jpg" width="860" alt="유튜브 영상 옆에 열린 요약 패널">
+
+</div>
+
+LiveWiki에서 쓰던 기능을 서버 없이 브라우저 안에서 씁니다. 계정도, 요약 횟수 제한도 없습니다.
+Claude, OpenAI, Gemini, OpenRouter, Ollama 중 쓰고 싶은 LLM을 연결하면 됩니다.
+
+> [!IMPORTANT]
+> LiveWiki는 **2026년 12월 24일**에 서비스를 종료합니다([공지](https://livewiki.com/ko/about)).
+> LiveWiki에 남긴 요약과 노트는 이 확장 프로그램으로 자동으로 옮겨지지 않으니 그 전에 따로 백업하세요.
+
+## 기능
+
+| | |
+| --- | --- |
+| **핵심 요약과 타임라인** | 영상을 세 줄로 요약하고 주제별로 나눕니다. 시각을 누르면 그 장면으로 이동합니다. |
+| **아티클** | 영상을 읽는 글로 바꿉니다. 중요한 부분은 강조 표시하고 근거가 된 시각을 붙입니다. |
+| **스크립트** | 재생 위치를 따라 스크롤합니다. 번역, 복사, `.srt` 다운로드를 할 수 있습니다. |
+| **구조도** | 내용을 한 장의 그림으로 정리합니다. 확대하거나 PNG로 저장할 수 있습니다. |
+| **AI 채팅** | 추천 질문을 고르거나 직접 물어봅니다. 답에는 시각이나 쪽 번호가 붙습니다. |
+| **PDF와 웹페이지** | PDF를 쪽별로 요약합니다. 지금 보는 글도 사이드 패널에서 바로 요약합니다. |
+| **노트** | 요약과 링크를 연결한 노트를 씁니다. 자동으로 저장됩니다. |
+| **워크스페이스** | 폴더, 보관함, 유형 필터, 정렬, 여러 항목 이동과 실행 취소를 지원합니다. |
+| **검색** | 제목, 요약, 스크립트, 노트를 한 번에 찾습니다. |
+
+요약 언어는 한국어, 영어, 일본어, 중국어, 스페인어, 프랑스어, 독일어입니다. 화면은 한국어와 영어, 라이트와 다크를 지원합니다.
+
+<table>
+  <tr>
+    <td><img src="docs/images/timeline.jpg" alt="타임라인 화면"></td>
+    <td><img src="docs/images/article-dark.jpg" alt="다크 테마의 아티클 화면"></td>
+  </tr>
+  <tr>
+    <td align="center">타임라인</td>
+    <td align="center">아티클 (다크)</td>
+  </tr>
+</table>
+
+<details>
+<summary>구조도 화면 보기</summary>
+<br>
+<img src="docs/images/map.jpg" alt="구조도 화면">
+</details>
+
+## 설치
+
+크롬 웹 스토어에는 아직 없습니다. 빌드 없이 폴더를 바로 불러옵니다.
+
+1. 이 저장소를 `git clone` 하거나 **Code → Download ZIP**으로 받아 압축을 풉니다.
+2. 크롬에서 `chrome://extensions`를 열고 오른쪽 위 **개발자 모드**를 켭니다.
+3. **압축해제된 확장 프로그램을 로드합니다**를 누르고 `extension` 폴더를 고릅니다.
+
+이미 열려 있던 유튜브 탭은 새로고침해야 패널이 나타납니다.
+
+## LLM 연결
+
+1. 툴바의 LiveWiki Alter 아이콘을 눌러 사이드 패널을 열고 **설정**으로 갑니다.
+2. 서비스를 고르고 API 키를 넣은 뒤 **모델 목록 불러오기**를 누릅니다.
+3. 모델을 고르고 **저장**을 누릅니다.
+
+| 서비스 | 필요한 것 |
+| --- | --- |
+| Anthropic (Claude) | [API 키](https://platform.claude.com/settings/keys) |
+| OpenAI | [API 키](https://platform.openai.com/api-keys) |
+| Google Gemini | [API 키](https://aistudio.google.com/apikey) |
+| OpenRouter | [API 키](https://openrouter.ai/keys) |
+| Ollama | 내 컴퓨터에서 실행 중인 Ollama. 키는 필요 없습니다. |
+| OpenAI 호환 서버 | LM Studio, vLLM처럼 `/chat/completions`를 지원하는 서버의 주소 |
+
+API 사용료는 고른 서비스에서 청구합니다.
+
+> [!TIP]
+> Ollama는 VRAM이 24GiB보다 적으면 컨텍스트를 4k 토큰으로 잡습니다. 긴 영상은 앞부분만 읽힐 수 있습니다.
+> Ollama 앱 설정에서 컨텍스트 길이를 늘리거나 `OLLAMA_CONTEXT_LENGTH=64000`으로 서버를 시작하세요.
+
+## 사용법
+
+- **유튜브**: 영상을 열면 오른쪽에 패널이 나타납니다. **요약하기**를 누릅니다.
+- **웹페이지와 온라인 PDF**: 페이지에서 툴바 아이콘을 누르고 **이 페이지 요약**을 고릅니다.
+- **내 컴퓨터의 PDF**: 사이드 패널이나 탭 화면에 끌어다 놓습니다.
+
+| 단축키 | 동작 |
+| --- | --- |
+| <kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>J</kbd> | 새 요약 |
+| <kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>K</kbd> | 검색 |
+| <kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>I</kbd> | 새 노트 |
+
+단축키는 LiveWiki Alter 화면이 선택된 상태에서 동작합니다.
+
+## 개인정보
+
+- 이 프로젝트에는 서버가 없고, 사용 기록을 수집하지 않습니다.
+- 요약, 채팅, 번역을 실행하면 원문이 **내가 고른 LLM 서비스**로 바로 전송됩니다.
+- 요약, 노트, PDF는 이 브라우저에만 저장됩니다. 확장 프로그램을 지우면 함께 사라지니 **설정 → 백업**에서 내보내 두세요. 백업에 API 키와 PDF 원본은 들어가지 않습니다.
+- API 키는 이 브라우저의 확장 프로그램 저장소에 암호화 없이 저장됩니다. 웹페이지에서는 읽을 수 없지만, 공용 컴퓨터에는 저장하지 마세요.
+
+| 권한 | 쓰는 곳 |
+| --- | --- |
+| `youtube.com` 접근 | 요약 패널 표시와 자막 읽기 |
+| `storage`, `unlimitedStorage` | 요약, 노트, PDF 저장 |
+| `sidePanel` | 사이드 패널 |
+| `activeTab`, `scripting` | 툴바 아이콘을 눌렀을 때만 현재 페이지 읽기 |
+| `declarativeNetRequestWithHostAccess` | 유튜브와 로컬 LLM이 확장 프로그램의 요청을 받도록 헤더 조정 |
+| 다른 사이트 접근 (선택) | LLM 주소나 PDF 주소를 쓸 때 그 주소만 따로 허용 요청 |
+
+## LiveWiki와 다른 점
+
+서버가 있어야 하는 기능은 다르게 풀거나 뺐습니다.
+
+- **공유 링크**: 복사와 `.md` 내보내기로 대신합니다.
+- **추천 영상과 채널 페이지**: 없습니다. 내 항목 안에서 채널 이름으로 검색할 수 있습니다.
+- **기기 간 동기화**: 없습니다. 백업 파일을 내보내고 가져옵니다.
+- **떠 있는 빠른 메뉴**: 툴바 아이콘과 사이드 패널로 대신합니다.
+
+## 알려진 한계
+
+- 자막이 없는 영상, 비공개·멤버십·라이브 영상, 글자 정보가 없는 스캔 PDF는 요약할 수 없습니다.
+- 원문을 나누지 않고 한 번에 보냅니다. 아주 긴 영상과 문서에는 컨텍스트가 큰 모델이 필요합니다.
+- 자막은 유튜브의 비공식 경로로 읽습니다. 유튜브가 바꾸면 고칠 때까지 멈출 수 있고, 짧은 시간에 많이 요청하면 유튜브가 잠시 막을 수 있습니다.
+- 초기 버전입니다. LLM 연결은 모의 서버로 시험했습니다. 실제 서비스에서 문제가 생기면 서비스와 모델 이름을 적어 이슈로 알려 주세요.
+
+## 개발
+
+의존성 설치도 빌드도 없습니다. 코드를 고친 뒤 `chrome://extensions`에서 새로고침 버튼을 누릅니다.
+
+```bash
+node --test   # Node.js 22 이상
+```
+
+```
+extension/
+├─ app.html, app.js      홈, 워크스페이스, 노트, 검색, 설정
+├─ item.js               요약 화면과 요약 실행
+├─ youtube-panel.js      유튜브 페이지에 패널 넣기
+├─ background.js         툴바 아이콘과 요청 헤더 규칙
+├─ lib/                  llm, summary, youtube, extract, store, dom
+└─ vendor/pdfjs/         PDF.js
+```
+
+같은 `app.html`을 유튜브 패널, 사이드 패널, 탭에서 함께 씁니다. 새 LLM 서비스가 OpenAI 호환 API를 지원하면 [`lib/llm.js`](extension/lib/llm.js)의 `PROVIDERS`에 한 줄을 더하면 됩니다. 이슈와 PR을 환영합니다.
+
+## 라이선스
+
+[MIT](LICENSE)
+
+함께 들어 있는 [PDF.js](https://github.com/mozilla/pdf.js)는 [Apache License 2.0](extension/vendor/pdfjs/LICENSE)을, 그 안의 문자표(cmaps)는 [Adobe의 라이선스](extension/vendor/pdfjs/cmaps/LICENSE)를 따릅니다.
+
+LiveWiki, SNOW, YouTube, Google과 관계없는 독립 프로젝트입니다. 화면 예시의 영상은 NASA Goddard의 [Everything You Need To Know About NASA's Roman Space Telescope](https://www.youtube.com/watch?v=CDwemQH2zDU)이고, 요약 내용은 Claude Haiku가 만들었습니다.
