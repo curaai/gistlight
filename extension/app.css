@@ -180,6 +180,7 @@ code { background: var(--soft); border-radius: 4px; padding: 1px 4px; }
 .note-body { min-height: 38vh; line-height: 1.8; }
 .links { display: grid; gap: 4px; }
 .links li { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.agents { min-height: 160px; line-height: 1.7; }
 .settings form { display: grid; gap: 14px; }
 .settings h2 { padding-top: 14px; border-top: 1px solid var(--line); }
 .settings h1 + h2 { border: 0; padding: 0; }

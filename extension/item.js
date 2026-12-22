@@ -1,7 +1,7 @@
 import * as store from './lib/store.js';
 import { blocks, download, drawMap, fill, h, icon, iconButton, refButton, rich, svgToPng, toast } from './lib/dom.js';
 import {
-  applyTranslation, batches, chatPrompt, clock, numbered, parse, sourceText, summaryPrompt, SYSTEM, toMarkdown, toSrt, translatePrompt,
+  applyTranslation, batches, chatPrompt, clock, numbered, parse, sourceText, summaryPrompt, system, toMarkdown, toSrt, translatePrompt,
 } from './lib/summary.js';
 import { stream } from './lib/llm.js';
 import { captions, videoId } from './lib/youtube.js';
@@ -61,7 +61,7 @@ export async function summarize(id, prepare) {
     const [item, text] = await Promise.all([store.getItem(id), store.getText(id)]);
     const { language } = ctx.settings;
     const { text: raw, truncated } = await stream(ctx.connection, {
-      system: SYSTEM,
+      system: system(await store.agents()),
       source: sourceText(item, text),
       turns: [{ role: 'user', content: summaryPrompt(item.type, language) }],
       signal: job.control.signal,
@@ -150,7 +150,7 @@ export async function itemView(id, app) {
     try {
       for (const lines of batches(text.lines.slice(done.length))) {
         const { text: reply } = await stream(ctx.connection, {
-          system: SYSTEM,
+          system: system(await store.agents()),
           source: numbered(lines),
           turns: [{ role: 'user', content: translatePrompt(language) }],
           signal: translating.signal,
@@ -272,7 +272,7 @@ export async function itemView(id, app) {
       refresh();
       try {
         await stream(ctx.connection, {
-          system: SYSTEM,
+          system: system(await store.agents()),
           source: sourceText(item, text),
           turns: messages.slice(0, -1).map((message) => (message.role === 'user' ? { ...message, content: chatPrompt(message.content, ctx.settings.language) } : message)),
           signal: control.signal,

@@ -1,6 +1,7 @@
 // item:<id>  {id, type: youtube|pdf|web|note|folder, title, folder, archived, created, updated, ...}
 // text:<id>  {lines, lang?, translated?}   kept apart so lists stay fast
 // settings   see DEFAULTS
+// agents     the user's AGENTS.md: instructions added to every request
 // PDF files are in the origin private file system, named by item id.
 const db = chrome.storage.local;
 
@@ -15,6 +16,8 @@ export const settings = async () => ({ ...DEFAULTS, ...(await read('settings')) 
 export const saveSettings = async (patch) => db.set({ settings: { ...(await settings()), ...patch } });
 
 const read = async (key) => (await db.get(key))[key];
+export const agents = async () => (await read('agents')) ?? '';
+export const saveAgents = (text) => db.set({ agents: text });
 export const getItem = (id) => read('item:' + id);
 export const getText = (id) => read('text:' + id);
 export const saveText = (id, text) => db.set({ ['text:' + id]: text });
@@ -80,6 +83,8 @@ export async function importBackup(json) {
   if (backup.app !== 'livewiki-alter') throw new Error('Not a LiveWiki Alter backup');
   const entries = Object.entries(backup.data).filter(([key]) => /^(item|text):/.test(key));
   await db.set(Object.fromEntries(entries));
+  // Never replace instructions the user already has.
+  if (typeof backup.data.agents === 'string' && !(await agents())) await saveAgents(backup.data.agents);
   return entries.filter(([key]) => key.startsWith('item:')).length;
 }
 

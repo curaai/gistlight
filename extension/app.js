@@ -39,6 +39,7 @@ async function drawNav() {
     button('folder', t('워크스페이스', 'Workspace'), () => go('#/library')),
     button('gear', t('설정', 'Settings'), () => go('#/settings')),
     PANEL && button('open', t('탭에서 열기', 'Open in a tab'), () => openTab(location.hash)),
+    button('coffee', 'Buy Me a Coffee', () => chrome.tabs.create({ url: 'https://buymeacoffee.com/curaai' })),
     h('div', { class: 'recent' }, recent.map((item) =>
       h('a', { href: link(item), title: titleOf(item) }, icon(TYPE_ICON[item.type]), h('span', {}, titleOf(item))))),
   );
@@ -360,6 +361,51 @@ async function search(onPick, text = '') {
 
 // ---------- settings ----------
 
+const agentsExample = () => t(`# 공통
+- 존댓말로 쓴다.
+- 전문 용어는 처음 나올 때 쉬운 말로 풀어 쓴다.
+
+# 요약
+- 핵심 요약은 5개로 쓴다.
+- 숫자, 날짜, 고유명사를 빠뜨리지 않는다.
+- 광고와 구독 요청은 뺀다.
+
+# 채팅
+- 결론부터 세 문장 안에 답한다.
+`, `# General
+- Explain technical terms in plain words the first time they appear.
+
+# Summaries
+- Write 5 key points.
+- Keep numbers, dates and names.
+- Leave out ads and requests to subscribe.
+
+# Chat
+- Start with the answer and stay within three sentences.
+`);
+
+/** The editor for the user's AGENTS.md. Every keystroke is saved, so nothing is lost when Settings closes. */
+async function agentsEditor() {
+  const area = h('textarea', { class: 'agents', rows: 12, spellcheck: false, 'aria-label': 'AGENTS.md', placeholder: t('예: 존댓말로 쓴다. 핵심 요약은 5개로 쓴다.', 'Example: Write 5 key points. Leave out ads.'), oninput: () => store.saveAgents(area.value) }, await store.agents());
+  const replace = async (text) => {
+    const before = area.value;
+    area.value = text;
+    await store.saveAgents(text);
+    toast(t('AGENTS.md를 바꿨습니다.', 'AGENTS.md replaced.'), before && { label: t('실행 취소', 'Undo'), run: () => replace(before) });
+  };
+  const file = h('input', { type: 'file', accept: '.md,.markdown,.txt', hidden: true, onchange: async () => {
+    await replace(await file.files[0].text());
+    file.value = ''; // so that the same file can be picked again
+  } });
+  return [
+    area,
+    h('div', { class: 'row' },
+      h('button', { type: 'button', onclick: () => replace(agentsExample()) }, t('예시 넣기', 'Use the example')),
+      h('button', { type: 'button', onclick: () => file.click() }, t('파일에서 가져오기', 'Import a file')),
+      h('button', { type: 'button', onclick: () => download('AGENTS.md', area.value, 'text/markdown') }, icon('download'), t('내보내기 (.md)', 'Export (.md)')), file),
+  ];
+}
+
 async function settingsView() {
   const { settings } = ctx;
   let provider = settings.provider ?? 'anthropic';
@@ -418,6 +464,7 @@ async function settingsView() {
     try {
       const added = await store.importBackup(await restore.files[0].text());
       toast(t(`항목 ${added}개를 가져왔습니다.`, `Imported ${added} items.`));
+      render(); // show the restored AGENTS.md, so that typing cannot overwrite it
     } catch (error) {
       toast(error.message);
     }
@@ -429,12 +476,15 @@ async function settingsView() {
     h('p', { class: 'muted' }, t('키는 이 브라우저에만 저장되고, 요약할 내용은 고른 서비스로 바로 전송됩니다.', 'Your key stays in this browser. Content goes straight to the service you choose.')),
     h('label', {}, t('서비스', 'Service'), picker('provider', provider, Object.entries(PROVIDERS).map(([id, { name }]) => [id, name]), (event) => { provider = event.target.value; drawConnection(); })),
     connection,
+    h('h2', {}, t('내 지침 (AGENTS.md)', 'Instructions (AGENTS.md)')),
+    h('p', { class: 'muted' }, t('요약, 채팅, 번역을 할 때마다 LLM에 함께 보냅니다. 말투, 분량, 강조할 내용을 적으세요. 자동으로 저장되고 다음 요청부터 적용됩니다. 이미 만든 요약은 다시 요약해야 바뀝니다.', 'Sent to the LLM with every summary, chat and translation. Describe the tone, length and focus you want. Saved as you type and used from the next request. Summarize again to update an existing summary.')),
+    await agentsEditor(),
     h('h2', {}, t('언어와 화면', 'Language and display')),
     h('label', {}, t('요약 언어', 'Summary language'), picker('language', settings.language, Object.entries(LANGUAGES), set('language'))),
     h('label', {}, t('화면 언어', 'Interface language'), picker('ui', settings.ui, [['ko', '한국어'], ['en', 'English']], set('ui'))),
     h('label', {}, t('테마', 'Theme'), picker('theme', settings.theme, [['system', t('시스템 설정', 'System')], ['light', t('라이트', 'Light')], ['dark', t('다크', 'Dark')]], set('theme'))),
     h('h2', {}, t('백업', 'Backup')),
-    h('p', { class: 'muted' }, t('모든 자료는 이 브라우저에만 있습니다. 백업에는 요약, 스크립트, 노트, 폴더가 들어가고 API 키와 PDF 원본은 빠집니다.', 'Everything lives in this browser only. A backup has summaries, scripts, notes and folders, but not API keys or original PDFs.')),
+    h('p', { class: 'muted' }, t('모든 자료는 이 브라우저에만 있습니다. 백업에는 요약, 스크립트, 노트, 폴더, AGENTS.md가 들어가고 API 키와 PDF 원본은 빠집니다.', 'Everything lives in this browser only. A backup has summaries, scripts, notes, folders and AGENTS.md, but not API keys or original PDFs.')),
     h('div', { class: 'row' },
       h('button', { type: 'button', onclick: async () => download(`livewiki-alter-${new Date().toISOString().slice(0, 10)}.json`, await store.exportBackup(), 'application/json') }, icon('download'), t('내보내기', 'Export')),
       h('button', { type: 'button', onclick: () => restore.click() }, t('가져오기', 'Import')), restore));
@@ -470,6 +520,7 @@ async function loadSettings() {
 }
 
 store.onChange(async (keys) => {
+  if (keys.every((key) => key === 'agents')) return; // a redraw would interrupt typing
   const page = location.hash.split('/')[1] ?? '';
   if (keys.includes('settings')) {
     await loadSettings();

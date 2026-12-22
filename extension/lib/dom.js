@@ -35,6 +35,7 @@ const ICONS = {
   send: 'M4 12l16-8-6 16-3-7z',
   stop: 'M7 7h10v10H7z',
   back: 'M15 5l-7 7 7 7',
+  coffee: 'M4 9h13v7a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4zM17 11h2a2 2 0 0 1 0 5h-2M8 3v3M13 3v3',
 };
 export function icon(name) {
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');

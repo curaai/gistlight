@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { applyTranslation, batches, clock, inline, numbered, parse, parseRef, sourceText, toMarkdown, toSrt } from '../extension/lib/summary.js';
+import { applyTranslation, batches, clock, inline, numbered, parse, parseRef, sourceText, system, toMarkdown, toSrt } from '../extension/lib/summary.js';
 
 const RAW = `# SUMMARY
 - First ==point==.
@@ -83,4 +83,11 @@ test('translates in batches and survives skipped entries', () => {
   assert.deepEqual(batches([{ x: 'longer than the limit' }], 5).length, 1);
   assert.equal(numbered(lines.slice(0, 2)), '<source>\n1| aaaa\n2| bbbb\n</source>');
   assert.deepEqual(applyTranslation(lines, 'Sure!\n1| 가\n나\n3| 다').map((line) => line.x), ['가\n나', 'bbbb', '다']);
+});
+
+test('adds AGENTS.md to the base rules only when there is one', () => {
+  assert.equal(system(''), system(' \n'));
+  assert.ok(!system('').includes('AGENTS.md'));
+  assert.ok(system('- Be brief.\n').startsWith(system('')));
+  assert.match(system('- Be brief.\n'), /<agents_md>\n- Be brief\.\n<\/agents_md>$/);
 });
