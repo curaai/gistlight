@@ -92,7 +92,7 @@ export function dialog({ title, body, ok, cancel, danger }) {
       h('h3', {}, title),
       body,
       h('div', { class: 'row end' },
-        h('button', { type: 'button', onclick: () => box.close() }, cancel),
+        cancel && h('button', { type: 'button', onclick: () => box.close() }, cancel),
         h('button', { class: danger ? 'danger' : 'primary', value: 'ok' }, ok)));
     const box = h('dialog', {
       onclose: () => {

@@ -19,7 +19,7 @@
 </div>
 
 What LiveWiki did, inside your browser and without a server. No account, no quota.
-Connect the LLM you want: Claude, OpenAI, Gemini, OpenRouter or Ollama.
+Connect the **ChatGPT plan** you already have, or an API from Claude, OpenAI, Gemini, OpenRouter or Ollama.
 
 > [!IMPORTANT]
 > LiveWiki shuts down on **December 24, 2026** ([notice, in Korean](https://livewiki.com/ko/about)).
@@ -65,9 +65,33 @@ Reload any YouTube tab that was already open.
 
 ## Connect an LLM
 
-1. Click the LiveWiki Alter toolbar icon to open the side panel, then go to **Settings**.
-2. Choose a service, enter your API key and click **Load models**.
-3. Pick a model and click **Save**.
+Click the LiveWiki Alter toolbar icon to open the side panel, then choose a service in **Settings**.
+
+| What you have | Service to choose |
+| --- | --- |
+| ChatGPT Go, Plus, Pro or Business | **ChatGPT plan** |
+| Claude Max, Ultra or Team | **Anthropic (Claude)**. Claim the [monthly API credits](https://platform.claude.com/docs/en/about-claude/api-credits-for-subscribers) in your plan and use an API key. |
+| Claude Pro, a Gemini plan or a free account | **Web chat** |
+| An API key or a local LLM | A service from the [API](#api) table below |
+
+### ChatGPT plan
+
+Click **Continue with ChatGPT**, sign in on the new tab and allow the app to use your plan. You need no API key, and usage counts toward your plan. You can set a weekly limit for this app in [ChatGPT settings](https://chatgpt.com/settings/usage).
+
+This is the [connection OpenAI offers](https://developers.openai.com/siwc/token-sharing-open-source) to open-source apps. It is a preview and may change. Tokens are never written to disk, so you sign in again after restarting the browser.
+
+### Web chat
+
+1. Click **Summarize**, then **Copy the prompt and open**.
+2. Paste it into Claude, Gemini or ChatGPT and send it.
+3. Copy the reply and paste it into the extension, which turns it into the timeline, article and map.
+
+The extension does not send the prompt or read the reply for you, because the terms of OpenAI and Anthropic forbid operating their chat sites with a program. Transcript translation is not available this way.
+
+### API
+
+1. Choose a service, enter your API key and click **Load models**.
+2. Pick a model and click **Save**.
 
 | Service | What you need |
 | --- | --- |
@@ -123,8 +147,9 @@ Shortcuts work while the LiveWiki Alter view has focus.
 
 - There is no server behind this project and no usage tracking.
 - When you summarize, chat or translate, the source text goes straight to **the LLM service you chose**.
-- Summaries, notes and PDFs stay in this browser. Removing the extension removes them, so export a backup from **Settings → Backup**. Backups leave out API keys and PDF files.
+- Summaries, notes and PDFs stay in this browser. Removing the extension removes them, so export a backup from **Settings → Backup**. Backups leave out API keys, your ChatGPT account and PDF files.
 - Your API key is stored unencrypted in the extension's storage. Web pages cannot read it, but do not save one on a shared computer.
+- Tokens for a ChatGPT plan stay in memory. Only your email address and the app's registration ID are saved, for the next sign-in.
 
 | Permission | Used for |
 | --- | --- |
@@ -133,7 +158,7 @@ Shortcuts work while the LiveWiki Alter view has focus.
 | `sidePanel` | The side panel |
 | `activeTab`, `scripting` | Reading the current page, only after you click the toolbar icon |
 | `declarativeNetRequestWithHostAccess` | Adjusting headers so YouTube and local LLMs accept requests from the extension |
-| Other sites (optional) | Asked per address, when you use an LLM or PDF at that address |
+| Other sites (optional) | Asked per address, when you use an LLM or PDF at that address. A ChatGPT plan needs `auth.openai.com`, `api.openai.com` and `127.0.0.1`, where the sign-in result arrives |
 
 ## Differences from LiveWiki
 
@@ -149,7 +174,7 @@ Features that need a server are replaced or left out.
 - Videos without captions, private, members-only and live videos, and scanned PDFs without text cannot be summarized.
 - The source is sent in one request, not in chunks. Very long videos and documents need a model with a large context.
 - Captions come from an unofficial YouTube endpoint. A change on YouTube's side can break it until it is fixed, and many requests in a short time can get you limited for a while.
-- This is an early version. LLM connections were tested against a mock server. If a real service fails, please open an issue with the service and model name.
+- This is an early version. LLM connections, including the ChatGPT sign-in, were tested against a mock server. If a real service fails, please open an issue with the service and model name.
 
 ## Contribute and develop
 

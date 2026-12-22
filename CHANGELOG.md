@@ -4,6 +4,9 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 ## [Unreleased]
 
+- Use a ChatGPT plan instead of an API key, through OpenAI's Sign in with ChatGPT.
+- Use Claude, Gemini or ChatGPT on the web: copy the prepared prompt there and paste the reply back.
+
 ## [0.1.0]
 
 First version.

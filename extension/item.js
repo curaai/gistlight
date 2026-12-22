@@ -3,7 +3,8 @@ import { blocks, download, drawMap, fill, h, icon, iconButton, refButton, rich, 
 import {
   applyTranslation, batches, chatPrompt, clock, numbered, parse, sourceText, summaryPrompt, system, toMarkdown, toSrt, translatePrompt,
 } from './lib/summary.js';
-import { stream } from './lib/llm.js';
+import { CHATS, stream } from './lib/llm.js';
+import { USAGE } from './lib/chatgpt.js';
 import { captions, videoId } from './lib/youtube.js';
 import { readPdf } from './lib/extract.js';
 import { ctx, t } from './lib/context.js';
@@ -34,24 +35,46 @@ export async function addWeb({ title, url, lines }) {
 
 // ---------- summarizing ----------
 
-/** Running or failed summaries: id -> {control, raw, error}. They continue while the user looks elsewhere. */
+/**
+ * Unfinished summaries: id -> {control, raw, error, prompt}. They continue while the user looks elsewhere.
+ * With a web chat, `prompt` waits for the user to bring the reply back.
+ */
 export const jobs = new Map();
 const watchers = new Set();
 const notify = (id) => watchers.forEach((watch) => watch(id));
 
-const explain = (error) =>
+const running = (id) => jobs.has(id) && !jobs.get(id).error && !jobs.get(id).prompt;
+
+const usageLink = () => h('a', { href: USAGE, target: '_blank', rel: 'noreferrer' }, t('사용량 관리', 'Manage usage'));
+
+/** Shown wherever requests count toward the ChatGPT plan. */
+const planNote = () => ctx.connection?.provider === 'chatgpt' && h('small', { class: 'muted' }, t('ChatGPT 구독 사용 중', 'Using ChatGPT plan'), ' · ', usageLink());
+
+/** Copies a prompt for the user to paste into a chat site. */
+async function handOff(prompt, site) {
+  await navigator.clipboard.writeText(prompt);
+  chrome.tabs.create({ url: site.url });
+}
+
+/** An error as text, or as text and a link. */
+export const explain = (error) =>
   ({
     'no-captions': t('자막이 없는 영상이라 요약할 수 없습니다.', 'This video has no captions, so it cannot be summarized.'),
     unavailable: t('영상 정보를 가져오지 못했습니다. 비공개, 멤버십, 라이브 영상은 요약할 수 없습니다. ', 'Could not load this video. Private, members-only and live videos are not supported. ') + error.message,
     blocked: t('YouTube가 이 네트워크의 자막 요청을 잠시 막았습니다. 몇 시간 뒤에 다시 시도하세요.', 'YouTube is limiting caption requests from this network. Try again in a few hours.'),
     withheld: t('YouTube가 이 영상의 자막을 내주지 않았습니다. 잠시 뒤 다시 시도하세요.', 'YouTube did not hand over the captions of this video. Try again later.'),
     'no-llm': t('먼저 LLM을 연결하세요.', 'Connect an LLM first.'),
+    'sign-in-cancelled': t('ChatGPT 로그인을 취소했습니다.', 'ChatGPT sign-in was cancelled.'),
+    'sign-in-failed': t('ChatGPT에 연결하지 못했습니다. ', 'Could not connect to ChatGPT. ') + error.message,
+    'plan-refused': t('ChatGPT 구독 사용을 허용하지 않아 연결하지 않았습니다.', 'Not connected, because using your ChatGPT plan was not allowed.'),
+    subscription_sharing_usage_limit_exceeded: [t('ChatGPT 구독의 사용 한도에 도달했습니다. ', 'You reached a usage limit of your ChatGPT plan. '), usageLink()],
+    subscription_sharing_user_not_eligible: t('이 계정은 구독을 다른 앱에서 쓸 수 없습니다. ChatGPT Go, Plus, Pro, Business 구독이 필요합니다.', 'This account cannot use its plan in other apps. You need ChatGPT Go, Plus, Pro or Business.'),
   })[error.code] ??
   (error instanceof TypeError ? t('LLM 서버에 연결하지 못했습니다. 설정의 API 주소를 확인하세요. ', 'Could not reach the LLM server. Check the API address in Settings. ') + error.message : error.message);
 
 /** Runs `prepare` (which may fetch and save the source), then streams a summary into the item. */
 export async function summarize(id, prepare) {
-  if (jobs.has(id) && !jobs.get(id).error) return;
+  if (running(id)) return;
   const job = { control: new AbortController(), raw: '', error: null };
   jobs.set(id, job);
   notify(id);
@@ -60,6 +83,11 @@ export async function summarize(id, prepare) {
     if (!ctx.connection) throw Object.assign(new Error(), { code: 'no-llm' });
     const [item, text] = await Promise.all([store.getItem(id), store.getText(id)]);
     const { language } = ctx.settings;
+    if (ctx.connection.provider === 'web') {
+      job.site = CHATS[ctx.connection.site];
+      job.prompt = [system(await store.agents()), sourceText(item, text), summaryPrompt(item.type, language), 'One exception: wrap the whole output in a single ```markdown code block, so that it can be copied unchanged.'].join('\n\n');
+      return notify(id);
+    }
     const { text: raw, truncated } = await stream(ctx.connection, {
       system: system(await store.agents()),
       source: sourceText(item, text),
@@ -199,7 +227,7 @@ export async function itemView(id, app) {
         h('div', { class: 'row' },
           translating
             ? h('button', { type: 'button', onclick: () => translating.abort() }, h('span', { class: 'spinner' }), t(`번역 중지 (${done}/${source.length})`, `Stop translating (${done}/${source.length})`))
-            : done < source.length && text.lang !== ctx.settings.language && h('button', { type: 'button', onclick: translate }, done ? t('이어서 번역', 'Continue translating') : t('LLM으로 번역', 'Translate with the LLM')),
+            : ctx.connection?.provider !== 'web' && done < source.length && text.lang !== ctx.settings.language && h('button', { type: 'button', onclick: translate }, done ? t('이어서 번역', 'Continue translating') : t('LLM으로 번역', 'Translate with the LLM')),
           done > 0 && h('button', { type: 'button', onclick: () => { original = !original; draw(); } }, original ? t('번역 보기', 'Show translation') : t('원문 보기', 'Show original')),
           item.type === 'youtube' && !app.panel && h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: follow, onchange: (event) => (follow = event.target.checked) }), t('자동 스크롤', 'Auto-scroll'))),
         h('div', { class: 'row' },
@@ -243,6 +271,7 @@ export async function itemView(id, app) {
     const log = h('div', { class: 'log', 'aria-live': 'polite' });
     const input = h('textarea', { rows: '2', placeholder: t('무엇이든 물어보세요', 'Ask anything about this'), 'aria-label': t('질문', 'Question') });
     const send = h('button', { class: 'icon-button primary' });
+    const web = ctx.connection?.provider === 'web' && CHATS[ctx.connection.site];
     let control = null;
     let failed = null;
 
@@ -265,6 +294,7 @@ export async function itemView(id, app) {
       if (!ctx.connection) return toast(t('먼저 LLM을 연결하세요.', 'Connect an LLM first.'));
       if (!text) return toast(t('먼저 영상을 요약하세요.', 'Summarize the video first.'));
       input.value = '';
+      if (web) return handOff([system(await store.agents()), sourceText(item, text), chatPrompt(question.trim(), ctx.settings.language)].join('\n\n'), web);
       failed = null;
       control = new AbortController();
       messages.push({ role: 'user', content: question.trim() }, { role: 'assistant', content: '' });
@@ -301,7 +331,9 @@ export async function itemView(id, app) {
       }
     });
     refresh();
-    return { node: h('div', { class: 'chat' }, log, form, h('small', { class: 'muted' }, t('대화는 저장되지 않습니다. 답변이 틀릴 수 있습니다.', 'Chats are not saved. Replies can be wrong.'))), refresh, stop: () => control?.abort() };
+    return { node: h('div', { class: 'chat' }, log, form, planNote(), h('small', { class: 'muted' }, web
+      ? t(`질문을 보내면 원문과 함께 복사하고 ${web.name}을(를) 엽니다. 붙여 넣고 보내면 답은 그곳에 나옵니다.`, `Sending copies your question with the source and opens ${web.name}. Paste it there to get the reply.`)
+      : t('대화는 저장되지 않습니다. 답변이 틀릴 수 있습니다.', 'Chats are not saved. Replies can be wrong.'))), refresh, stop: () => control?.abort() };
   })();
 
   // ----- page -----
@@ -322,7 +354,23 @@ export async function itemView(id, app) {
       app.embed && item && iconButton('open', t('탭에서 열기', 'Open in a tab'), () => app.openTab('#/item/' + id)),
       app.embed && iconButton('gear', t('설정', 'Settings'), () => app.openTab('#/settings')));
   };
-  const busy = () => jobs.has(id) && !jobs.get(id).error;
+  const busy = () => running(id);
+
+  // ----- web chats -----
+
+  async function takeReply(raw, site) {
+    const { summary, article } = parse(raw);
+    if (!summary.length || !article.length) return toast(t('요약을 찾지 못했습니다. 답 전체를 복사했는지 확인하세요.', 'No summary found. Make sure you copied the whole reply.'));
+    await store.updateItem(id, { raw, truncated: false, model: site.name });
+    jobs.delete(id);
+    notify(id);
+  }
+  const pasteCard = ({ prompt, site }) =>
+    h('ol', { class: 'notice steps' },
+      h('li', {}, h('button', { class: 'primary', type: 'button', onclick: () => handOff(prompt, site) }, t(`프롬프트 복사하고 ${site.name} 열기`, `Copy the prompt and open ${site.name}`))),
+      h('li', {}, t(`${site.name}에 붙여 넣고 보내세요.`, `Paste it into ${site.name} and send it.`)),
+      h('li', {}, t('답이 끝나면 복사해서 여기에 붙여 넣으세요.', 'When the reply is done, copy it and paste it here.'),
+        h('textarea', { rows: 2, 'aria-label': t('답 붙여넣기', 'Paste the reply'), placeholder: 'Ctrl+V / ⌘V', onpaste: (event) => takeReply(event.clipboardData.getData('text/plain'), site) })));
 
   const top = h('header');
   const lead = h('div', { class: 'lead' });
@@ -347,7 +395,9 @@ export async function itemView(id, app) {
       !ctx.connection && app.connectCard(),
       job?.error && h('p', { class: 'error', role: 'alert' }, job.error, ' ', h('button', { type: 'button', onclick: run }, t('다시 시도', 'Try again'))),
       busy() && h('div', { class: 'row busy', role: 'status' }, h('span', { class: 'spinner' }), job.raw ? t('요약을 쓰는 중입니다…', 'Writing the summary…') : t('내용을 읽는 중입니다…', 'Reading the source…'), h('button', { type: 'button', onclick: () => jobs.get(id)?.control.abort() }, t('중지', 'Stop'))),
-      !busy() && !item?.raw && !job?.error && ctx.connection && h('button', { class: 'primary big', type: 'button', onclick: run }, item && item.type !== 'youtube' ? t('요약하기', 'Summarize') : t('영상 요약하기', 'Summarize video')),
+      job?.prompt && pasteCard(job),
+      !job && !item?.raw && ctx.connection && h('button', { class: 'primary big', type: 'button', onclick: run }, item && item.type !== 'youtube' ? t('요약하기', 'Summarize') : t('영상 요약하기', 'Summarize video')),
+      !item?.raw && planNote(),
       content.summary.length > 0 && h('div', { class: 'summary' }, h('h2', {}, t('핵심 요약', 'Key points')), h('ol', {}, content.summary.map((line) => h('li', {}, h('span', {}, rich(line, jump)))))),
       !busy() && item?.truncated && h('p', { class: 'error' }, t('모델의 출력 한도에 걸려 요약이 중간에 끊겼습니다.', 'The summary was cut off by the output limit of the model.')),
     );

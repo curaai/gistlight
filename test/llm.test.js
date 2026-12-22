@@ -59,6 +59,42 @@ test('streams from Claude and caches the source', async () => {
   });
 });
 
+test('streams from a ChatGPT plan with a fresh token', async () => {
+  const event = (data) => `event: ${data.type}\ndata: ${JSON.stringify(data)}\n\n`;
+  const delta = event({ type: 'response.output_text.delta', delta: 'hi' });
+  const run = async (chunks, status, forget) => {
+    let result;
+    let request;
+    await withServer(() => ({ chunks, status }), async (base, seen) => {
+      result = stream({ provider: 'chatgpt', base, model: 'm', token: async () => 'fresh', forget }, ask);
+      await result.catch(() => {});
+      request = seen[0];
+    });
+    return { result, request };
+  };
+
+  const { result, request } = await run([event({ type: 'response.created', response: { error: null } }), delta, event({ type: 'response.completed', response: { error: null } })]);
+  assert.deepEqual(await result, { text: 'hi', truncated: false });
+  assert.equal(request.url, '/v1/responses');
+  assert.equal(request.headers.authorization, 'Bearer fresh');
+  assert.deepEqual(request.body, {
+    model: 'm',
+    stream: true,
+    store: false,
+    instructions: 'sys',
+    input: [{ role: 'user', content: 'SRC\n\nQ1' }, { role: 'assistant', content: 'A1' }, { role: 'user', content: 'Q2' }],
+  });
+
+  const cut = await run([delta, event({ type: 'response.incomplete', response: { incomplete_details: { reason: 'max_output_tokens' } } })]);
+  assert.equal((await cut.result).truncated, true);
+  const limit = await run([delta, event({ type: 'response.failed', response: { error: { code: 'subscription_sharing_usage_limit_exceeded', message: 'limit' } } })]);
+  await assert.rejects(limit.result, { code: 'subscription_sharing_usage_limit_exceeded' });
+  await assert.rejects((await run([delta])).result, /ended early/);
+  let forgotten = false;
+  await assert.rejects((await run(['{"detail":"no identity"}'], 401, () => (forgotten = true))).result, /401 no identity/);
+  assert.equal(forgotten, true);
+});
+
 test('reports errors, refusals and empty replies', async () => {
   const run = (chunks, status) => {
     let result;

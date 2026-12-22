@@ -6,7 +6,7 @@
 
 특히 알고 싶은 문제는 다음과 같습니다.
 
-- 웹페이지나 다른 확장 프로그램이 API 키, 요약, 노트를 읽을 수 있는 경우
+- 웹페이지나 다른 확장 프로그램이 API 키, ChatGPT 토큰, 요약, 노트를 읽을 수 있는 경우
 - LLM 답변, 자막, 웹페이지, PDF, 백업 파일의 내용이 코드로 실행되는 경우
 - 사용자가 고르지 않은 곳으로 데이터가 전송되는 경우
 
@@ -22,7 +22,7 @@ Only the latest version gets fixes. One person maintains this project, so there 
 
 These matter most:
 
-- A web page or another extension can read API keys, summaries or notes.
+- A web page or another extension can read API keys, ChatGPT tokens, summaries or notes.
 - Content from an LLM reply, captions, a web page, a PDF or a backup file runs as code.
 - Data goes somewhere the user did not choose.
 

@@ -19,7 +19,7 @@
 </div>
 
 LiveWiki에서 쓰던 기능을 서버 없이 브라우저 안에서 씁니다. 계정도, 요약 횟수 제한도 없습니다.
-Claude, OpenAI, Gemini, OpenRouter, Ollama 중 쓰고 싶은 LLM을 연결하면 됩니다.
+쓰고 있는 **ChatGPT 구독**이나 Claude, OpenAI, Gemini, OpenRouter, Ollama의 API를 연결하면 됩니다.
 
 > [!IMPORTANT]
 > LiveWiki는 **2026년 12월 24일**에 서비스를 종료합니다([공지](https://livewiki.com/ko/about)).
@@ -71,9 +71,33 @@ Claude, OpenAI, Gemini, OpenRouter, Ollama 중 쓰고 싶은 LLM을 연결하면
 
 ## LLM 연결
 
-1. 툴바의 LiveWiki Alter 아이콘을 눌러 사이드 패널을 열고 **설정**으로 갑니다.
-2. 서비스를 고르고 API 키를 넣은 뒤 **모델 목록 불러오기**를 누릅니다.
-3. 모델을 고르고 **저장**을 누릅니다.
+툴바의 LiveWiki Alter 아이콘을 눌러 사이드 패널을 열고 **설정**에서 서비스를 고릅니다.
+
+| 갖고 있는 것 | 고를 서비스 |
+| --- | --- |
+| ChatGPT Go, Plus, Pro, Business 구독 | **ChatGPT 구독** |
+| Claude Max, Ultra, Team 구독 | **Anthropic (Claude)**. 구독에 든 [월간 API 크레딧](https://platform.claude.com/docs/en/about-claude/api-credits-for-subscribers)을 받아 API 키로 씁니다. |
+| Claude Pro, Gemini 구독이나 무료 계정 | **웹 채팅** |
+| API 키나 로컬 LLM | 아래 [API](#api) 표의 서비스 |
+
+### ChatGPT 구독
+
+**Continue with ChatGPT**를 누르고 새 탭에서 로그인한 뒤 구독 사용을 허용하면 끝납니다. API 키는 필요 없고, 사용량은 구독 한도에서 빠집니다. [ChatGPT 설정](https://chatgpt.com/settings/usage)에서 이 앱의 주간 한도를 정할 수 있습니다.
+
+OpenAI가 오픈소스 앱에 공식으로 제공하는 [연결 방식](https://developers.openai.com/siwc/token-sharing-open-source)입니다. 아직 미리보기 단계라 바뀔 수 있습니다. 토큰을 디스크에 저장하지 않으므로 브라우저를 다시 켜면 한 번 더 로그인합니다.
+
+### 웹 채팅
+
+1. **요약하기**를 누른 뒤 **프롬프트 복사하고 열기**를 누릅니다.
+2. 열린 Claude, Gemini, ChatGPT에 붙여 넣고 보냅니다.
+3. 답을 복사해 확장 프로그램에 붙여 넣으면 타임라인, 아티클, 구조도로 정리됩니다.
+
+보내기와 답 읽기는 자동으로 하지 않습니다. OpenAI와 Anthropic의 약관이 채팅 사이트를 프로그램으로 조작하는 것을 금지하기 때문입니다. 스크립트 번역은 이 방식으로 쓸 수 없습니다.
+
+### API
+
+1. 서비스를 고르고 API 키를 넣은 뒤 **모델 목록 불러오기**를 누릅니다.
+2. 모델을 고르고 **저장**을 누릅니다.
 
 | 서비스 | 필요한 것 |
 | --- | --- |
@@ -135,8 +159,9 @@ API 사용료는 고른 서비스에서 청구합니다.
 
 - 이 프로젝트에는 서버가 없고, 사용 기록을 수집하지 않습니다.
 - 요약, 채팅, 번역을 실행하면 원문이 **내가 고른 LLM 서비스**로 바로 전송됩니다.
-- 요약, 노트, PDF는 이 브라우저에만 저장됩니다. 확장 프로그램을 지우면 함께 사라지니 **설정 → 백업**에서 내보내 두세요. 백업에 API 키와 PDF 원본은 들어가지 않습니다.
+- 요약, 노트, PDF는 이 브라우저에만 저장됩니다. 확장 프로그램을 지우면 함께 사라지니 **설정 → 백업**에서 내보내 두세요. 백업에 API 키, ChatGPT 계정 정보, PDF 원본은 들어가지 않습니다.
 - API 키는 이 브라우저의 확장 프로그램 저장소에 암호화 없이 저장됩니다. 웹페이지에서는 읽을 수 없지만, 공용 컴퓨터에는 저장하지 마세요.
+- ChatGPT 구독의 토큰은 메모리에만 둡니다. 다음 로그인에 쓸 이메일과 앱 등록 번호만 저장합니다.
 
 | 권한 | 쓰는 곳 |
 | --- | --- |
@@ -145,7 +170,7 @@ API 사용료는 고른 서비스에서 청구합니다.
 | `sidePanel` | 사이드 패널 |
 | `activeTab`, `scripting` | 툴바 아이콘을 눌렀을 때만 현재 페이지 읽기 |
 | `declarativeNetRequestWithHostAccess` | 유튜브와 로컬 LLM이 확장 프로그램의 요청을 받도록 헤더 조정 |
-| 다른 사이트 접근 (선택) | LLM 주소나 PDF 주소를 쓸 때 그 주소만 따로 허용 요청 |
+| 다른 사이트 접근 (선택) | LLM 주소나 PDF 주소를 쓸 때 그 주소만 따로 허용 요청. ChatGPT 구독은 `auth.openai.com`, `api.openai.com`과 로그인 결과가 돌아오는 `127.0.0.1` |
 
 ## LiveWiki와 다른 점
 
@@ -161,7 +186,7 @@ API 사용료는 고른 서비스에서 청구합니다.
 - 자막이 없는 영상, 비공개·멤버십·라이브 영상, 글자 정보가 없는 스캔 PDF는 요약할 수 없습니다.
 - 원문을 나누지 않고 한 번에 보냅니다. 아주 긴 영상과 문서에는 컨텍스트가 큰 모델이 필요합니다.
 - 자막은 유튜브의 비공식 경로로 읽습니다. 유튜브가 바꾸면 고칠 때까지 멈출 수 있고, 짧은 시간에 많이 요청하면 유튜브가 잠시 막을 수 있습니다.
-- 초기 버전입니다. LLM 연결은 모의 서버로 시험했습니다. 실제 서비스에서 문제가 생기면 서비스와 모델 이름을 적어 이슈로 알려 주세요.
+- 초기 버전입니다. ChatGPT 로그인을 포함한 LLM 연결은 모의 서버로 시험했습니다. 실제 서비스에서 문제가 생기면 서비스와 모델 이름을 적어 이슈로 알려 주세요.
 
 ## 기여와 개발
 
@@ -179,7 +204,7 @@ extension/
 ├─ item.js               요약 화면과 요약 실행
 ├─ youtube-panel.js      유튜브 페이지에 패널 넣기
 ├─ background.js         툴바 아이콘과 요청 헤더 규칙
-├─ lib/                  llm, summary, youtube, extract, store, dom
+├─ lib/                  llm, chatgpt, summary, youtube, extract, store, dom
 └─ vendor/pdfjs/         PDF.js
 ```
 

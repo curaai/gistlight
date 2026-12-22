@@ -1,10 +1,11 @@
 import * as store from './lib/store.js';
 import { dialog, download, fill, h, icon, iconButton, toast } from './lib/dom.js';
 import { LANGUAGES } from './lib/summary.js';
-import { listModels, PROVIDERS } from './lib/llm.js';
+import { CHATS, listModels, PROVIDERS } from './lib/llm.js';
+import * as chatgpt from './lib/chatgpt.js';
 import { videoId } from './lib/youtube.js';
 import { readTab } from './lib/extract.js';
-import { addPdf, addWeb, addYoutube, itemView, jobs, summarize } from './item.js';
+import { addPdf, addWeb, addYoutube, explain, itemView, jobs, summarize } from './item.js';
 import { ctx, t } from './lib/context.js';
 
 const query = new URLSearchParams(location.search);
@@ -408,12 +409,77 @@ async function agentsEditor() {
 
 async function settingsView() {
   const { settings } = ctx;
-  let provider = settings.provider ?? 'anthropic';
+  let provider = settings.provider ?? 'chatgpt';
   const picker = (name, value, options, onchange) =>
     h('select', { name, onchange }, options.map(([key, label]) => h('option', { value: key, selected: key === value }, label)));
   const connection = h('div');
 
+  const use = (id, connection) => store.saveSettings({ provider: id, connections: { ...settings.connections, [id]: { provider: id, ...connection } } });
+  const muted = (...children) => h('p', { class: 'muted' }, ...children);
+  const out = (href, label) => h('a', { href, target: '_blank', rel: 'noreferrer' }, label);
+
+  /** Uses a ChatGPT plan through OpenAI's own sign-in for open-source apps. */
+  const drawPlan = async () => {
+    const saved = settings.connections.chatgpt;
+    const { client, email } = await store.chatgpt();
+    const connected = settings.provider === 'chatgpt' && (await chatgpt.signedIn());
+    const status = h('p', { class: 'muted', role: 'status' }, connected && t(`연결됨: ${email}`, `Connected: ${email}`));
+    const attempt = async (run) => {
+      try {
+        await run();
+      } catch (error) {
+        fill(status, explain(error));
+      }
+    };
+    const signIn = (another) => () => attempt(async () => {
+      if (!(await chrome.permissions.request({ origins: chatgpt.ORIGINS }))) throw new Error(t('OpenAI에 접근하도록 허용해야 합니다.', 'Access to OpenAI is required.'));
+      fill(status, t('새 탭에서 ChatGPT에 로그인하고 구독 사용을 허용하세요…', 'Sign in to ChatGPT in the new tab and allow using your plan…'));
+      await chatgpt.signIn(another);
+      const list = await chatgpt.models();
+      const model = list.find(({ slug }) => slug === saved?.model) ?? list[0];
+      if (!model) throw new Error(t('이 계정에서 쓸 수 있는 모델이 없습니다.', 'This account has no available models.'));
+      await use('chatgpt', { base: chatgpt.API, model: model.slug });
+      if (!saved) await dialog({ title: t('ChatGPT 구독을 사용합니다', "You're using your ChatGPT plan"), body: muted(t('이제 요약, 채팅, 번역이 ChatGPT 구독의 사용량을 씁니다. ', 'Summaries, chats and translations now count toward your ChatGPT plan. '), out(chatgpt.USAGE, t('사용량 관리', 'Manage usage'))), ok: t('확인', 'Got it') });
+    });
+    const signOut = () => attempt(async () => {
+      const confirmed = await chatgpt.signOut();
+      await store.saveSettings({ provider: null });
+      toast(confirmed ? t('ChatGPT 연결을 끊었습니다.', 'Disconnected from ChatGPT.') : t('이 브라우저에서는 끊었지만 OpenAI의 확인을 받지 못했습니다. ChatGPT 설정에서도 연결을 해제하세요.', 'Disconnected here, but OpenAI did not confirm it. Disconnect the app in ChatGPT settings too.'));
+    });
+    const model = h('select', { onchange: () => use('chatgpt', { ...saved, model: model.value }) }, saved && h('option', { value: saved.model }, saved.model));
+    if (provider !== 'chatgpt') return; // the user picked another service meanwhile
+    fill(connection, h('form', { onsubmit: (event) => event.preventDefault() },
+      muted(t('API 키 없이 ChatGPT Go, Plus, Pro, Business 구독으로 씁니다. OpenAI가 공식으로 제공하는 연결 방식이고, 사용량은 구독 한도에서 빠집니다.', 'Use your ChatGPT Go, Plus, Pro or Business plan instead of an API key. This is a connection OpenAI offers officially, and usage counts toward your plan.')),
+      connected
+        ? [h('label', {}, t('모델', 'Model'), model),
+          h('div', { class: 'row' }, out(chatgpt.USAGE, t('사용량 관리', 'Manage usage')), h('button', { type: 'button', onclick: signOut }, t('연결 끊기', 'Disconnect')))]
+        : [h('div', { class: 'row' },
+            h('button', { type: 'button', class: 'chatgpt', 'data-oai-siwc-button': true, onclick: signIn(false) }, 'Continue with ChatGPT'),
+            client && h('button', { type: 'button', onclick: signIn(true) }, t('다른 계정으로 연결', 'Use another account'))),
+          muted(t('로그인 정보는 디스크에 저장하지 않습니다. 브라우저를 다시 켜면 한 번 더 로그인합니다.', 'Your sign-in is never written to disk, so you sign in again after restarting the browser.'))],
+      status));
+    if (!connected) return;
+    attempt(async () => fill(model, (await chatgpt.models()).map(({ slug, display_name }) => h('option', { value: slug, selected: slug === saved.model }, display_name))));
+  };
+
+  /** Other subscriptions have no official connection, so the user carries the prompt and the reply. */
+  const drawWeb = () => {
+    const saved = settings.connections.web;
+    const site = picker('site', saved?.site, Object.entries(CHATS).map(([id, { name }]) => [id, name]));
+    fill(connection, h('form', { onsubmit: async (event) => {
+      event.preventDefault();
+      await use('web', { site: site.value, model: CHATS[site.value].name });
+      toast(t('LLM을 연결했습니다.', 'LLM connected.'));
+    } },
+      muted(t('API 키 없이 평소 쓰는 웹 채팅으로 요약합니다. 프롬프트를 복사해 주면 직접 붙여 넣어 보내고, 답을 복사해 돌아옵니다. 번역은 할 수 없고 채팅 답은 그 사이트에 나옵니다.', 'Summarize with the web chat you already use, without an API key. Paste the prepared prompt there, send it, and bring the reply back. Translation is not available, and chat replies appear on that site.')),
+      h('label', {}, t('웹 채팅', 'Web chat'), site),
+      h('div', { class: 'row' }, h('button', { class: 'primary' }, t('저장', 'Save'))),
+      h('p', { class: 'muted', role: 'status' }, settings.provider === 'web' && t(`연결됨: ${saved.model}`, `Connected: ${saved.model}`))));
+  };
+
   const drawConnection = (note) => {
+    if (provider === 'chatgpt') return drawPlan();
+    if (provider === 'web') return drawWeb();
     const preset = PROVIDERS[provider];
     const saved = settings.connections[provider] ?? {};
     const base = h('input', { name: 'base', type: 'url', required: true, value: saved.base ?? preset.base, placeholder: 'https://example.com/v1' });
@@ -453,6 +519,7 @@ async function settingsView() {
     } },
       h('label', {}, t('API 주소', 'API address'), base),
       h('label', {}, h('span', {}, 'API key ', preset.keys && h('a', { href: preset.keys, target: '_blank', rel: 'noreferrer' }, t('키 만들기', 'Get a key')), preset.keyless && t('(필요한 경우만)', '(only if required)')), key),
+      provider === 'anthropic' && muted(t('Claude Max, Ultra, Team 구독에는 매달 쓸 수 있는 API 크레딧이 들어 있습니다. ', 'Claude Max, Ultra and Team plans include API credits every month. '), out('https://platform.claude.com/docs/en/about-claude/api-credits-for-subscribers', t('받는 방법', 'How to claim them'))),
       h('label', {}, t('모델', 'Model'), model, models),
       h('div', { class: 'row' }, h('button', { type: 'button', onclick: load }, t('모델 목록 불러오기', 'Load models')), h('button', { class: 'primary' }, t('저장', 'Save'))),
       status);
@@ -470,11 +537,16 @@ async function settingsView() {
     }
   } });
   const set = (key) => (event) => store.saveSettings({ [key]: event.target.value });
+  const services = picker('provider', provider, [], (event) => { provider = event.target.value; drawConnection(); });
+  const group = (label, options) => h('optgroup', { label }, options.map(([id, name]) => h('option', { value: id, selected: id === provider }, name)));
+  services.append(
+    group(t('구독으로 쓰기', 'With a subscription'), [['chatgpt', t('ChatGPT 구독', 'ChatGPT plan')], ['web', t('웹 채팅 (Claude, Gemini, ChatGPT)', 'Web chat (Claude, Gemini, ChatGPT)')]]),
+    group(t('API로 쓰기', 'With an API'), Object.entries(PROVIDERS).map(([id, { name }]) => [id, name])));
   return h('section', { class: 'settings' },
     h('h1', {}, t('설정', 'Settings')),
     h('h2', {}, t('LLM 연결', 'LLM connection')),
-    h('p', { class: 'muted' }, t('키는 이 브라우저에만 저장되고, 요약할 내용은 고른 서비스로 바로 전송됩니다.', 'Your key stays in this browser. Content goes straight to the service you choose.')),
-    h('label', {}, t('서비스', 'Service'), picker('provider', provider, Object.entries(PROVIDERS).map(([id, { name }]) => [id, name]), (event) => { provider = event.target.value; drawConnection(); })),
+    h('p', { class: 'muted' }, t('연결 정보는 이 브라우저에만 있고, 요약할 내용은 고른 서비스로 바로 전송됩니다.', 'Your connection stays in this browser. Content goes straight to the service you choose.')),
+    h('label', {}, t('서비스', 'Service'), services),
     connection,
     h('h2', {}, t('내 지침 (AGENTS.md)', 'Instructions (AGENTS.md)')),
     h('p', { class: 'muted' }, t('요약, 채팅, 번역을 할 때마다 LLM에 함께 보냅니다. 말투, 분량, 강조할 내용을 적으세요. 자동으로 저장되고 다음 요청부터 적용됩니다. 이미 만든 요약은 다시 요약해야 바뀝니다.', 'Sent to the LLM with every summary, chat and translation. Describe the tone, length and focus you want. Saved as you type and used from the next request. Summarize again to update an existing summary.')),
@@ -513,6 +585,7 @@ const openItem = (id) => itemView(id, { embed: EMBED, panel: PANEL, connectCard,
 async function loadSettings() {
   ctx.settings = await store.settings();
   ctx.connection = ctx.settings.connections[ctx.settings.provider] ?? null;
+  if (ctx.connection?.provider === 'chatgpt') ctx.connection = { ...ctx.connection, token: chatgpt.accessToken, forget: chatgpt.forget };
   const { theme, ui } = ctx.settings;
   document.documentElement.lang = ui;
   document.documentElement.style.colorScheme =

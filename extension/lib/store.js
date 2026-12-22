@@ -1,6 +1,7 @@
 // item:<id>  {id, type: youtube|pdf|web|note|folder, title, folder, archived, created, updated, ...}
 // text:<id>  {lines, lang?, translated?}   kept apart so lists stay fast
 // settings   see DEFAULTS
+// chatgpt    {host, client, subject, email, refused}   this browser's ChatGPT registration; tokens are never stored here
 // agents     the user's AGENTS.md: instructions added to every request
 // PDF files are in the origin private file system, named by item id.
 const db = chrome.storage.local;
@@ -16,6 +17,8 @@ export const settings = async () => ({ ...DEFAULTS, ...(await read('settings')) 
 export const saveSettings = async (patch) => db.set({ settings: { ...(await settings()), ...patch } });
 
 const read = async (key) => (await db.get(key))[key];
+export const chatgpt = async () => (await read('chatgpt')) ?? {};
+export const saveChatgpt = (registration) => db.set({ chatgpt: registration });
 export const agents = async () => (await read('agents')) ?? '';
 export const saveAgents = (text) => db.set({ agents: text });
 export const getItem = (id) => read('item:' + id);
@@ -72,9 +75,9 @@ export async function getFile(id) {
   return file && new Blob([file], { type: 'application/pdf' });
 }
 
-/** Everything except connections, because those hold API keys. PDF files are left out too. */
+/** Everything except settings, which hold API keys, and the ChatGPT account. PDF files are left out too. */
 export async function exportBackup() {
-  const { settings: _, ...data } = await db.get(null);
+  const { settings: _, chatgpt: __, ...data } = await db.get(null);
   return JSON.stringify({ app: 'livewiki-alter', version: 1, data });
 }
 

@@ -58,6 +58,9 @@ label.check { display: inline-flex; align-items: center; gap: 6px; font-weight: 
 .empty { padding: 32px 0; text-align: center; color: var(--muted); }
 .notice { display: grid; gap: 10px; padding: 14px 16px; border-radius: 12px; background: var(--soft); }
 .notice.row { display: flex; }
+.steps { list-style: decimal; padding-left: 34px; }
+.steps textarea { margin-top: 6px; }
+button.chatgpt { background: #000; border-color: #000; color: #fff; font-weight: 600; }
 
 /* layout */
 .tab #app { display: grid; grid-template-columns: 232px minmax(0, 1fr); min-height: 100vh; }
