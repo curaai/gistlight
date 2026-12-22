@@ -20,3 +20,16 @@ test('every file named in the manifest exists', () => {
   ];
   for (const file of files) assert.ok(existsSync(new URL('../extension/' + file.split('?')[0], import.meta.url)), file);
 });
+
+test('the service worker is a module and the quick menu script exists', () => {
+  assert.equal(manifest.background.type, 'module');
+  const [, file] = read('extension/lib/quick.js').match(/FILES = \['([^']+)'\]/);
+  assert.ok(existsSync(new URL('../extension/' + file, import.meta.url)));
+});
+
+test('the popup over YouTube can be framed there and loads files that exist', () => {
+  assert.ok(manifest.web_accessible_resources.some((entry) => entry.resources.includes('peek.html')));
+  assert.ok(manifest.content_scripts.some((script) => script.js.includes('youtube-thumbs.js')));
+  for (const [, file] of read('extension/peek.html').matchAll(/(?:href|src)="([^"]+)"/g))
+    assert.ok(existsSync(new URL('../extension/' + file, import.meta.url)), file);
+});

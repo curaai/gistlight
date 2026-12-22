@@ -18,6 +18,7 @@
 - **LLM 답변, 자막, 웹페이지 내용을 HTML로 넣지 않습니다.** `lib/dom.js`의 `h()`로 텍스트 노드를 만듭니다.
 - **권한을 새로 추가하면** PR에 이유를 적고 README의 권한 표를 고칩니다.
 - **화면 문구는** `t('한국어', 'English')`로 두 언어를 함께 넣습니다.
+- **화면 모양은** [docs/design.md](docs/design.md)의 규칙을 따릅니다. 색은 `extension/base.css`의 토큰만 쓰고, 밝은 테마와 어두운 테마를 모두 확인합니다.
 - `lib/summary.js`의 프롬프트나 파서를 고치면 테스트도 함께 고칩니다. 가능하면 실제 모델로도 확인합니다.
 
 유튜브 자막을 짧은 시간에 많이 요청하면 유튜브가 네트워크 전체의 자막을 잠시 막습니다. 반복 시험에는 저장해 둔 자막을 쓰세요.
@@ -54,6 +55,7 @@ Bug reports, ideas and pull requests are welcome. For a large change, open an is
 - **Never insert LLM replies, captions or page content as HTML.** Build text nodes with `h()` from `lib/dom.js`.
 - **If you add a permission,** explain why in the pull request and update the permission table in the README.
 - **Interface text** goes in both languages with `t('한국어', 'English')`.
+- **Looks** follow [docs/design.md](docs/design.md). Use only the color tokens in `extension/base.css`, and check both themes.
 - If you change a prompt or the parser in `lib/summary.js`, update the tests, and try a real model if you can.
 
 Many caption requests in a short time make YouTube block captions for your whole network for a while. Use saved captions for repeated tests.

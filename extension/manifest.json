@@ -6,13 +6,13 @@
   "minimum_chrome_version": "133",
   "icons": { "16": "icons/16.png", "48": "icons/48.png", "128": "icons/128.png" },
   "action": { "default_title": "LiveWiki Alter" },
-  "background": { "service_worker": "background.js" },
+  "background": { "service_worker": "background.js", "type": "module" },
   "side_panel": { "default_path": "app.html?panel" },
   "content_scripts": [
-    { "matches": ["https://www.youtube.com/*"], "js": ["youtube-panel.js"], "run_at": "document_idle" }
+    { "matches": ["https://www.youtube.com/*"], "js": ["youtube-panel.js", "youtube-thumbs.js"], "run_at": "document_idle" }
   ],
   "web_accessible_resources": [
-    { "resources": ["app.html"], "matches": ["https://www.youtube.com/*"] }
+    { "resources": ["app.html", "peek.html"], "matches": ["https://www.youtube.com/*"] }
   ],
   "permissions": [
     "storage",

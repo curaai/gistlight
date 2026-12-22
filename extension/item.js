@@ -1,13 +1,21 @@
 import * as store from './lib/store.js';
-import { blocks, download, drawMap, fill, h, icon, iconButton, refButton, rich, svgToPng, toast } from './lib/dom.js';
+import { blocks, download, fill, h, icon, iconButton, menu, refButton, rich, toast } from './lib/dom.js';
 import {
-  applyTranslation, batches, chatPrompt, clock, numbered, parse, sourceText, summaryPrompt, system, toMarkdown, toSrt, translatePrompt,
+  LANGUAGES, applyTranslation, batches, chatPrompt, clock, inline, numbered, parse, parseRef, sourceText, summaryPrompt, system, toMarkdown, toSrt, translatePrompt,
 } from './lib/summary.js';
 import { CHATS, stream } from './lib/llm.js';
 import { USAGE } from './lib/chatgpt.js';
 import { captions, videoId } from './lib/youtube.js';
 import { readPdf } from './lib/extract.js';
-import { ctx, t } from './lib/context.js';
+import * as context from './lib/context.js';
+import { chatBox } from './chat.js';
+import { article, map, timeline } from './item-tabs.js';
+import { ghost, ghostStrip, noteForm, postHeight, preview } from './item-panel.js';
+import { timeStrip } from './time-strip.js';
+import { openShare } from './share.js';
+import { channelMore } from './channel.js';
+
+const { ctx, t } = context;
 
 // ---------- adding sources ----------
 
@@ -26,13 +34,6 @@ export async function addPdf(file, onProgress) {
   return item;
 }
 
-export async function addWeb({ title, url, lines }) {
-  const known = (await store.listItems()).find((item) => item.type === 'web' && item.url === url);
-  if (!known) return store.createItem({ type: 'web', title, url }, { lines });
-  await store.saveText(known.id, { lines });
-  return store.updateItem(known.id, { title });
-}
-
 // ---------- summarizing ----------
 
 /**
@@ -42,13 +43,18 @@ export async function addWeb({ title, url, lines }) {
 export const jobs = new Map();
 const watchers = new Set();
 const notify = (id) => watchers.forEach((watch) => watch(id));
+/** Calls `listener(id)` when a summary job changes. Returns a function that stops that. */
+export function onJob(listener) {
+  watchers.add(listener);
+  return () => watchers.delete(listener);
+}
 
 const running = (id) => jobs.has(id) && !jobs.get(id).error && !jobs.get(id).prompt;
 
 const usageLink = () => h('a', { href: USAGE, target: '_blank', rel: 'noreferrer' }, t('사용량 관리', 'Manage usage'));
 
 /** Shown wherever requests count toward the ChatGPT plan. */
-const planNote = () => ctx.connection?.provider === 'chatgpt' && h('small', { class: 'muted' }, t('ChatGPT 구독 사용 중', 'Using ChatGPT plan'), ' · ', usageLink());
+export const planNote = () => ctx.connection?.provider === 'chatgpt' && h('small', { class: 'muted' }, t('ChatGPT 구독 사용 중', 'Using ChatGPT plan'), ' · ', usageLink());
 
 /** Copies a prompt for the user to paste into a chat site. */
 async function handOff(prompt, site) {
@@ -102,34 +108,54 @@ export async function summarize(id, prepare) {
     jobs.delete(id);
   } catch (error) {
     if (error.name === 'AbortError' || error.code === 'no-llm') jobs.delete(id);
-    else job.error = explain(error);
+    else Object.assign(job, { error: explain(error), code: error.code });
   }
   notify(id);
 }
 
 // ---------- item page ----------
 
-const chats = new Map(); // id -> messages; kept in memory only
+/** What a visit to an item leaves behind, so that a redraw (theme, language) or a later visit returns to it. */
+const states = new Map(); // id -> {tab, scroll: {tab: top}, closed, zoom, original, follow, draft}
+const chats = new Map(); // id -> {messages, box, key, view}; kept in memory only
+let pageDark = null; // YouTube's theme, when it changed after the panel was made
+
+/** The part of job.raw being written now, from its last heading. */
+export function writing(raw, type) {
+  const heading = [...raw.matchAll(/^[#*\s]*(SUMMARY|TIMELINE|ARTICLE|MAP|QUESTIONS)[*:\s]*$/gm)].at(-1)?.[1];
+  return {
+    SUMMARY: t('핵심 요약을 쓰는 중', 'Writing the key points'),
+    TIMELINE: type === 'pdf' ? t('페이지 요약을 쓰는 중', 'Writing the page summaries') : t('타임라인을 쓰는 중', 'Writing the timeline'),
+    ARTICLE: t('아티클을 쓰는 중', 'Writing the article'),
+    MAP: t('구조도를 그리는 중', 'Drawing the map'),
+    QUESTIONS: t('추천 질문을 고르는 중', 'Picking questions'),
+  }[heading] ?? (raw ? t('요약을 쓰는 중', 'Writing the summary') : t('내용을 읽는 중', 'Reading the source'));
+}
 
 export async function itemView(id, app) {
   let item;
   let text;
-  let tab = 'timeline';
-  let original = false;
-  let follow = true;
-  let zoom = 1;
   let viewer = null;
-  let shown = null;
+  let shown = null; // the tab on screen
+  let now = null; // seconds of the video
+  let paused = false; // the user scrolled away from the current line
   const wide = !app.embed && !app.panel;
+  const youtube = id.startsWith('yt-') ? id.slice(3) : null;
+  if (!states.has(id)) states.set(id, { tab: 'timeline', scroll: {}, closed: new Set(), zoom: 1, original: false, follow: true, draft: null });
+  const state = states.get(id);
   const load = async () => ([item, text] = await Promise.all([store.getItem(id), store.getText(id)]));
   await load();
+  if (app.embed && ctx.settings.theme === 'system' && pageDark != null) document.documentElement.style.colorScheme = pageDark ? 'dark' : 'light';
 
-  const youtube = id.startsWith('yt-') ? id.slice(3) : null;
   const run = () => summarize(id, youtube && (() => addYoutube(youtube)));
+  const busy = () => running(id);
+  const videoUrl = youtube && `https://www.youtube.com/watch?v=${youtube}`;
 
   // ----- player and PDF viewer -----
 
-  const side = h('aside');
+  const player = h('div');
+  const source = h('div');
+  const side = h('aside', {}, player, source);
   async function drawSide() {
     if (!wide || viewer || !item) return;
     if (item.type === 'youtube') {
@@ -140,11 +166,12 @@ export async function itemView(id, app) {
       const file = await store.getFile(id);
       if (file) viewer = h('iframe', { class: 'pdf', title: item.title, src: URL.createObjectURL(file) });
     }
-    if (viewer) side.replaceChildren(viewer);
+    if (viewer) player.replaceChildren(viewer);
   }
   const tell = (message) => viewer?.contentWindow?.postMessage(JSON.stringify(message), 'https://www.youtube.com');
 
   async function jump({ s, p }) {
+    paused = false;
     if (p) {
       if (viewer) viewer.src = viewer.src.split('#')[0] + '#page=' + p;
       else {
@@ -162,6 +189,86 @@ export async function itemView(id, app) {
     }
   }
 
+  // ----- scrolling: the card's body in the panel, the window elsewhere -----
+
+  const body = h('div', { class: 'body' });
+  const scrolls = () => (app.embed ? body : document.scrollingElement);
+  const viewTop = () => (app.embed ? body.getBoundingClientRect().top : 0);
+  const viewHeight = () => (app.embed ? body.clientHeight : innerHeight);
+  // Not scrollIntoView: inside the iframe that would scroll the YouTube page too.
+  const reveal = (node, offset = 48, behavior = 'smooth') =>
+    scrolls().scrollTo({ top: scrolls().scrollTop + node.getBoundingClientRect().top - viewTop() - offset, behavior });
+  const onScroll = () => (state.scroll[state.tab] = scrolls().scrollTop);
+
+  /** Puts the root of the map in the middle of its box. */
+  function centerMap() {
+    const box = panel.querySelector('.map');
+    const root = box?.querySelectorAll('rect')[1]; // the first is the background
+    if (root) box.scrollTop = (root.y.baseVal.value + root.height.baseVal.value / 2) * state.zoom - box.clientHeight / 2;
+  }
+
+  function select(name) {
+    if (name === state.tab) return;
+    state.scroll[state.tab] = scrolls().scrollTop;
+    state.tab = name;
+    paused = false;
+    draw();
+    // A tab seen before returns to where it was. A new one starts at its top.
+    const top = app.embed ? 0 : Math.min(scrolls().scrollTop, bar.offsetTop);
+    scrolls().scrollTop = state.scroll[name] ?? top;
+    // On a page the map starts below the fold: the first visit brings its tabs to the top.
+    if (name === 'map' && !app.embed && state.scroll.map === undefined) reveal(bar, 0, 'auto');
+    mark(true);
+  }
+
+  /** Stops following the video when the user scrolls the script by hand. */
+  function byHand(event) {
+    if (state.tab !== 'script' || !state.follow || paused || now == null) return;
+    if (event.type === 'keydown' && (!/^(Arrow(Up|Down)|Page(Up|Down)|Home|End| )$/.test(event.key) || event.target.closest('input, textarea, select, [role=tablist], [role=menu], button'))) return;
+    if (event.type === 'pointerdown' && event.target !== scrolls()) return;
+    paused = true;
+    drawBack();
+  }
+  const back = h('button', { type: 'button', class: 'float follow-back', hidden: true, onclick: () => { paused = false; drawBack(); mark(true); } }, t('현재 위치', 'Current position'));
+  const drawBack = () => (back.hidden = !(paused && state.tab === 'script'));
+
+  /** Marks the line or the section being played. The script also follows it. */
+  function mark(scroll) {
+    drawBack();
+    strip?.setTime(now);
+    if (now == null || !['script', 'timeline'].includes(state.tab)) return;
+    const row = [...panel.querySelectorAll('[data-s]')].findLast((candidate) => Number(candidate.dataset.s) <= now);
+    const old = panel.querySelector('.now');
+    if (old !== (row ?? null)) {
+      old?.classList.remove('now');
+      row?.classList.add('now');
+    } else if (!scroll) return;
+    if (row && state.tab === 'script' && state.follow && !paused) reveal(row, viewHeight() / 3);
+  }
+
+  // ----- time strip -----
+
+  const stripBox = h('div', { class: 'strip-box' });
+  let strip = null;
+  let drawn; // what the strip shows, so that a redraw does not rebuild it under the pointer
+  function drawStrip(content, covered) {
+    const topics = content.timeline.flatMap((group) => {
+      const ref = group.ref && parseRef(group.ref);
+      return ref && 's' in ref ? [{ s: ref.s, title: inline(group.text).map((piece) => piece.text).join('') }] : [];
+    });
+    const waiting = busy() && youtube;
+    const key = JSON.stringify([covered, waiting, topics, item?.duration]);
+    if (key !== drawn) {
+      drawn = key;
+      strip = covered ? null : timeStrip(topics, item?.duration, (s) => jump({ s }));
+      fill(stripBox, strip ? strip.node : !covered && waiting && ghostStrip());
+      stripBox.hidden = !stripBox.firstChild;
+    }
+    // While the timeline is being written the last topic has no end yet, so nothing is marked as played.
+    stripBox.classList.toggle('pending', busy() && !/^[#*\s]*(ARTICLE|MAP|QUESTIONS)[*:\s]*$/m.test(jobs.get(id).raw));
+    strip?.setTime(now);
+  }
+
   // ----- translation -----
 
   let translating = null;
@@ -172,7 +279,7 @@ export async function itemView(id, app) {
     if (!ctx.connection) return toast(t('먼저 LLM을 연결하세요.', 'Connect an LLM first.'));
     const language = ctx.settings.language;
     const done = [...translated()];
-    original = false;
+    state.original = false;
     translating = new AbortController();
     draw();
     try {
@@ -208,153 +315,177 @@ export async function itemView(id, app) {
     ].filter(Boolean);
   };
 
-  const timeline = (content) =>
-    content.timeline.map((group) => h('section', { class: 'topic' },
-      h('h3', {}, group.ref && refButton(group.ref, jump), h('span', {}, rich(group.text, jump))),
-      h('ul', {}, group.body.map((point) => h('li', {}, point.ref && refButton(point.ref, jump), h('span', {}, rich(point.text, jump)))))));
-
-  const article = (content) =>
-    content.article.map((group) => h('section', { class: 'article' }, group.text && h('h3', {}, rich(group.text, jump)), blocks(group.body.join('\n'), jump)));
+  /** The script as shown: lines that are not translated yet show the original. */
+  function lines() {
+    const all = text?.lines ?? [];
+    const done = translated().length;
+    return done && !state.original ? [...translated(), ...all.slice(done)] : all;
+  }
+  const label = (line) => ('s' in line ? clock(line.s) : line.p ? 'p.' + line.p : null);
 
   function script() {
-    const source = text?.lines ?? [];
+    const total = text?.lines.length ?? 0;
     const done = translated().length;
-    // Lines that are not translated yet show the original.
-    const lines = done && !original ? [...translated(), ...source.slice(done)] : source;
-    const plain = () => lines.map((line) => line.x).join('\n');
+    const shownLines = lines();
     return [
       h('div', { class: 'row spread tools' },
         h('div', { class: 'row' },
           translating
-            ? h('button', { type: 'button', onclick: () => translating.abort() }, h('span', { class: 'spinner' }), t(`번역 중지 (${done}/${source.length})`, `Stop translating (${done}/${source.length})`))
-            : ctx.connection?.provider !== 'web' && done < source.length && text.lang !== ctx.settings.language && h('button', { type: 'button', onclick: translate }, done ? t('이어서 번역', 'Continue translating') : t('LLM으로 번역', 'Translate with the LLM')),
-          done > 0 && h('button', { type: 'button', onclick: () => { original = !original; draw(); } }, original ? t('번역 보기', 'Show translation') : t('원문 보기', 'Show original')),
-          item.type === 'youtube' && !app.panel && h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: follow, onchange: (event) => (follow = event.target.checked) }), t('자동 스크롤', 'Auto-scroll'))),
+            ? h('button', { type: 'button', onclick: () => translating.abort() }, h('span', { class: 'spinner' }), t(`번역 중지 (${done}/${total})`, `Stop translating (${done}/${total})`))
+            : ctx.connection?.provider !== 'web' && done < total && text.lang !== ctx.settings.language && h('button', { type: 'button', onclick: translate }, done ? t('이어서 번역', 'Continue translating') : t('LLM으로 번역', 'Translate with the LLM')),
+          done < total && text.lang !== ctx.settings.language && planNote(),
+          done > 0 && h('button', { type: 'button', onclick: () => { state.original = !state.original; draw(); } }, state.original ? t('번역 보기', 'Show translation') : t('원문 보기', 'Show original')),
+          item.type === 'youtube' && !app.panel && h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: state.follow, onchange: (event) => { state.follow = event.target.checked; paused = false; mark(true); } }), t('자동 스크롤', 'Auto-scroll'))),
         h('div', { class: 'row' },
-          iconButton('copy', t('복사', 'Copy'), () => copy(plain())),
+          !app.embed && iconButton('copy', t('스크립트 복사', 'Copy script'), copyTab),
           iconButton('download', item.type === 'youtube' ? t('자막 다운로드 (.srt)', 'Download subtitles (.srt)') : t('다운로드 (.txt)', 'Download (.txt)'), () =>
-            item.type === 'youtube' ? download(item.title + '.srt', toSrt(lines), 'application/x-subrip') : download(item.title + '.txt', plain(), 'text/plain')))),
-      h('ol', { class: 'script' }, lines.map((line) => {
-        const label = 's' in line ? clock(line.s) : line.p ? 'p.' + line.p : null;
-        return h('li', { 'data-s': 's' in line && String(line.s) }, label && refButton(label, () => jump('s' in line ? { s: Math.floor(line.s) } : { p: line.p })), h('span', {}, line.x));
-      })),
+            item.type === 'youtube' ? download(item.title + '.srt', toSrt(shownLines), 'application/x-subrip') : download(item.title + '.txt', shownLines.map((line) => line.x).join('\n'), 'text/plain')))),
+      h('ol', { class: 'script' }, shownLines.map((line) =>
+        h('li', { 'data-s': 's' in line && String(line.s) }, label(line) && refButton(label(line), () => jump('s' in line ? { s: Math.floor(line.s) } : { p: line.p })), h('span', {}, line.x)))),
     ];
   }
 
-  function map(content) {
-    if (!content.map) return [];
-    const svg = drawMap(content.map);
-    const { width, height } = svg.viewBox.baseVal;
-    const label = h('output');
-    const scale = (value) => {
-      zoom = Math.min(3, Math.max(0.25, value));
-      svg.setAttribute('width', width * zoom);
-      svg.setAttribute('height', height * zoom);
-      label.textContent = Math.round(zoom * 100) + '%';
-    };
-    scale(zoom);
-    return [
-      h('div', { class: 'row end tools' },
-        h('button', { type: 'button', 'aria-label': t('축소', 'Zoom out'), onclick: () => scale(zoom - 0.25) }, '−'),
-        label,
-        h('button', { type: 'button', 'aria-label': t('확대', 'Zoom in'), onclick: () => scale(zoom + 0.25) }, '+'),
-        iconButton('retry', t('원래 크기', 'Reset zoom'), () => scale(1)),
-        iconButton('download', t('이미지로 저장 (.png)', 'Save as image (.png)'), async () => download(item.title + '.png', await svgToPng(svg)))),
-      h('div', { class: 'map' }, svg),
-    ];
-  }
+  // ----- chat -----
 
-  // The chat keeps one set of nodes per visit, so typing survives redraws of the page around it.
+  const view = {
+    jump,
+    questions: () => parse(jobs.get(id)?.raw || item?.raw).questions,
+    async ask(question, { signal, onText }) {
+      if (!ctx.connection) throw Object.assign(new Error(), { code: 'no-llm' });
+      const web = ctx.connection.provider === 'web' && CHATS[ctx.connection.site];
+      if (!web) select('chat');
+      if (!text) throw new Error(t('먼저 영상을 요약하세요.', 'Summarize the video first.'));
+      if (web) {
+        await handOff([system(await store.agents()), sourceText(item, text), chatPrompt(question, ctx.settings.language)].join('\n\n'), web);
+        return { handedOff: true };
+      }
+      const turns = chat.messages.slice(0, -1).map((message) => (message.role === 'user' ? { role: 'user', content: chatPrompt(message.content, ctx.settings.language) } : { role: 'assistant', content: message.content }));
+      await stream(ctx.connection, { system: system(await store.agents()), source: sourceText(item, text), turns, signal, onText });
+    },
+  };
+  // The box outlives this visit, so a redraw neither stops a reply nor loses a half-written question.
   const chat = (() => {
-    if (!chats.has(id)) chats.set(id, []);
-    const messages = chats.get(id);
-    const log = h('div', { class: 'log', 'aria-live': 'polite' });
-    const input = h('textarea', { rows: '2', placeholder: t('무엇이든 물어보세요', 'Ask anything about this'), 'aria-label': t('질문', 'Question') });
-    const send = h('button', { class: 'icon-button primary' });
-    const web = ctx.connection?.provider === 'web' && CHATS[ctx.connection.site];
-    let control = null;
-    let failed = null;
-
-    const refresh = () => {
-      send.replaceChildren(icon(control ? 'stop' : 'send'));
-      send.setAttribute('aria-label', control ? t('중지', 'Stop') : t('보내기', 'Send'));
-      const { questions } = parse(jobs.get(id)?.raw || item?.raw);
-      fill(log,
-        !messages.length && h('p', { class: 'empty' }, t('이 자료에 대해 궁금한 것을 질문해 주세요.', 'Ask a question about this source.')),
-        messages.map((message, i) => h('div', { class: 'message ' + message.role },
-          message.role === 'user' ? message.content : blocks(message.content, jump),
-          message.role === 'assistant' && !message.content && h('span', { class: 'busy' }, t('답변을 쓰는 중입니다…', 'Writing a reply…')),
-          message.role === 'assistant' && message.content && !(control && i === messages.length - 1) && iconButton('copy', t('복사', 'Copy'), () => copy(message.content)))),
-        failed && h('p', { class: 'error', role: 'alert' }, failed),
-        !messages.length && h('div', { class: 'suggest' }, questions.map((question) => h('button', { type: 'button', onclick: () => ask(question) }, question))),
-      );
-    };
-    async function ask(question) {
-      if (control || !question.trim()) return;
-      if (!ctx.connection) return toast(t('먼저 LLM을 연결하세요.', 'Connect an LLM first.'));
-      if (!text) return toast(t('먼저 영상을 요약하세요.', 'Summarize the video first.'));
-      input.value = '';
-      if (web) return handOff([system(await store.agents()), sourceText(item, text), chatPrompt(question.trim(), ctx.settings.language)].join('\n\n'), web);
-      failed = null;
-      control = new AbortController();
-      messages.push({ role: 'user', content: question.trim() }, { role: 'assistant', content: '' });
-      const reply = messages.at(-1);
-      refresh();
-      try {
-        await stream(ctx.connection, {
-          system: system(await store.agents()),
-          source: sourceText(item, text),
-          turns: messages.slice(0, -1).map((message) => (message.role === 'user' ? { ...message, content: chatPrompt(message.content, ctx.settings.language) } : message)),
-          signal: control.signal,
-          onText: (value) => {
-            reply.content = value;
-            refresh();
-          },
-        });
-      } catch (error) {
-        if (error.name !== 'AbortError') failed = explain(error);
-        // Drop a question without an answer, and give it back for another try.
-        if (!reply.content) {
-          messages.splice(-2);
-          input.value = question;
-        }
-      }
-      control = null;
-      refresh();
+    const site = ctx.connection?.provider === 'web' && CHATS[ctx.connection.site];
+    const key = `${ctx.settings.ui} ${site?.name ?? ''} ${ctx.connection?.provider}`;
+    let entry = chats.get(id);
+    if (entry?.key !== key) {
+      entry?.box.stop();
+      const messages = entry?.messages ?? [];
+      entry = { messages, key, view }; // chatBox asks for questions while it is being built
+      const to = entry;
+      const note = site
+        ? t(`질문을 보내면 원문과 함께 복사하고 ${site.name}을(를) 엽니다. 붙여 넣고 보내면 답은 그곳에 나옵니다.`, `Sending copies your question with the source and opens ${site.name}. Paste it there to get the reply.`)
+        : t('대화는 저장되지 않습니다. 답변이 틀릴 수 있습니다.', 'Chats are not saved. Replies can be wrong.');
+      entry.box = chatBox({
+        messages,
+        note: ctx.connection?.provider === 'chatgpt' ? [t('ChatGPT 구독 사용 중', 'Using ChatGPT plan'), ' · ', usageLink(), h('br'), note] : note,
+        empty: t('이 자료에 대해 궁금한 것을 질문해 주세요.', 'Ask a question about this source.'),
+        placeholder: t('무엇이든 물어보세요', 'Ask anything about this'),
+        questions: () => to.view.questions(),
+        jump: (ref) => to.view.jump(ref),
+        ask: (...args) => to.view.ask(...args),
+      });
+      chats.set(id, entry);
     }
-    const form = h('form', { class: 'ask', onsubmit: (event) => { event.preventDefault(); control ? control.abort() : ask(input.value); } }, input, send);
-    input.addEventListener('keydown', (event) => {
-      // isComposing: Enter that confirms Korean or Japanese input must not send.
-      if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
-        event.preventDefault();
-        ask(input.value);
-      }
-    });
-    refresh();
-    return { node: h('div', { class: 'chat' }, log, form, planNote(), h('small', { class: 'muted' }, web
-      ? t(`질문을 보내면 원문과 함께 복사하고 ${web.name}을(를) 엽니다. 붙여 넣고 보내면 답은 그곳에 나옵니다.`, `Sending copies your question with the source and opens ${web.name}. Paste it there to get the reply.`)
-      : t('대화는 저장되지 않습니다. 답변이 틀릴 수 있습니다.', 'Chats are not saved. Replies can be wrong.'))), refresh, stop: () => control?.abort() };
+    entry.view = view;
+    return entry;
   })();
 
-  // ----- page -----
+  // ----- copy and share -----
 
-  const copy = async (value) => {
+  /** Copies what the open tab shows, and says which. */
+  async function copyTab() {
+    const [value, said] = state.tab === 'script'
+      ? [[`# ${item?.title ?? ''}`, item?.url, lines().map((line) => (label(line) ? `[${label(line)}] ` : '') + line.x).join('\n')].filter(Boolean).join('\n\n') + '\n', item?.type === 'youtube' ? t('스크립트를 복사했습니다.', 'Script copied.') : t('원문을 복사했습니다.', 'Text copied.')]
+      : state.tab === 'timeline' ? [toMarkdown(item, 'timeline'), item.type === 'pdf' ? t('페이지 요약을 복사했습니다.', 'Page summaries copied.') : t('타임라인을 복사했습니다.', 'Timeline copied.')]
+      : state.tab === 'article' ? [toMarkdown(item, 'article'), t('아티클을 복사했습니다.', 'Article copied.')]
+      : [toMarkdown(item), t('요약을 복사했습니다.', 'Summary copied.')];
     await navigator.clipboard.writeText(value);
-    toast(t('복사했습니다.', 'Copied.'));
+    toast(said);
+  }
+  const canCopy = () => (state.tab === 'script' ? !!text : !!item?.raw);
+
+  // ----- header -----
+
+  const toggleTheme = () => {
+    const scheme = document.documentElement.style.colorScheme;
+    const dark = scheme === 'dark' || (scheme !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
+    store.saveSettings({ theme: dark ? 'light' : 'dark' });
   };
-  const actions = () => {
-    const part = ['timeline', 'article'].includes(tab) ? tab : undefined;
-    return h('div', { class: 'row actions' },
-      item?.raw && iconButton('copy', t('요약 복사', 'Copy summary'), () => copy(toMarkdown(item, part))),
-      item?.raw && !app.embed && iconButton('download', t('내보내기 (.md)', 'Export (.md)'), () => download(item.title + '.md', toMarkdown(item), 'text/markdown')),
-      item && !busy() && iconButton('retry', t('다시 요약하기', 'Summarize again'), run),
-      item && iconButton('note', t('노트 쓰기', 'Write a note'), () => app.newNote({ title: item.title, url: item.url, id })),
-      item && !app.embed && iconButton('trash', t('삭제', 'Delete'), async () => { if (await app.remove([id])) app.go('#/library'); }),
-      app.embed && iconButton('folder', t('워크스페이스', 'Workspace'), () => app.openTab('#/library')),
-      app.embed && item && iconButton('open', t('탭에서 열기', 'Open in a tab'), () => app.openTab('#/item/' + id)),
-      app.embed && iconButton('gear', t('설정', 'Settings'), () => app.openTab('#/settings')));
+  function fold(folded) {
+    ctx.settings.panelFolded = folded;
+    store.saveSettings({ panelFolded: folded });
+    draw();
+    top.querySelector('[data-fold]').focus();
+  }
+  const setLanguage = async (language) => {
+    await store.saveSettings({ language });
+    toast(t(`요약 언어: ${LANGUAGES[language]}. 다음 요약부터 적용됩니다.`, `Summary language: ${LANGUAGES[language]}. It applies to the next summary.`),
+      item?.raw && { label: t('다시 요약하기', 'Summarize again'), run });
   };
-  const busy = () => running(id);
+  function openMenu(button) {
+    const { language } = ctx.settings;
+    menu(button, [
+      { icon: 'web', label: t(`요약 언어: ${LANGUAGES[language]}`, `Summary language: ${LANGUAGES[language]}`), run: () =>
+        menu(button, Object.entries(LANGUAGES).map(([code, name]) => ({ icon: code === language ? 'check' : 'blank', label: name, run: () => setLanguage(code) }))) },
+      item?.raw && !busy() && { icon: 'retry', label: t('다시 요약하기', 'Summarize again'), run },
+      item && { icon: 'open', label: t('전체 화면으로 보기', 'View the full page'), run: () => app.openTab('#/item/' + id) },
+      { icon: 'folder', label: t('워크스페이스', 'Workspace'), run: () => app.openTab('#/library') },
+      { icon: 'chat', label: t('위키챗', 'Wiki chat'), run: () => app.openTab('#/chat') },
+      { icon: 'gear', label: t('설정', 'Settings'), run: () => app.openTab('#/settings') },
+      context.REPO && { icon: 'send', label: t('의견 보내기', 'Send feedback'), run: () => chrome.tabs.create({ url: context.REPO + '/issues' }) },
+    ]);
+  }
+
+  function drawPanelHeader(folded) {
+    const dark = getComputedStyle(document.documentElement).colorScheme;
+    const isDark = dark === 'dark' || (dark !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
+    const menuButton = !folded && iconButton('more', t('메뉴', 'Menu'), () => openMenu(menuButton), { 'aria-haspopup': 'menu' });
+    fill(top,
+      h('b', { class: 'brand' }, h('img', { src: 'icons/48.png', alt: '' }), 'LiveWiki Alter'),
+      h('div', { class: 'row actions' },
+        iconButton(isDark ? 'sun' : 'moon', isDark ? t('밝은 화면으로', 'Light theme') : t('어두운 화면으로', 'Dark theme'), toggleTheme),
+        menuButton,
+        iconButton(folded ? 'down' : 'up', folded ? t('펼치기', 'Expand') : t('접기', 'Collapse'), () => fold(!folded), { 'data-fold': '', 'aria-expanded': String(!folded) })));
+  }
+
+  const date = (day) => new Date(day + 'T00:00').toLocaleDateString(ctx.settings.ui, { year: 'numeric', month: 'short', day: 'numeric' });
+  function drawPageHeader() {
+    const views = item?.views != null && new Intl.NumberFormat(ctx.settings.ui, { notation: 'compact', maximumFractionDigits: 1 }).format(item.views);
+    fill(top,
+      h('h1', {}, item?.title || (youtube ? t('유튜브 영상', 'YouTube video') : t('(제목 없음)', '(Untitled)'))),
+      h('div', { class: 'detail' }, h('div', { class: 'row actions' },
+        canCopy() && iconButton('copy', t('요약 복사', 'Copy summary'), copyTab),
+        item?.raw && iconButton('download', t('내보내기 (.md)', 'Export (.md)'), () => download(item.title + '.md', toMarkdown(item), 'text/markdown')),
+        item && iconButton('share', t('공유', 'Share'), () => openShare([id])),
+        item && !busy() && iconButton('retry', t('다시 요약하기', 'Summarize again'), run),
+        item && iconButton('note', t('노트 쓰기', 'Write a note'), () => app.newNote({ title: item.title, url: item.url, id })),
+        item && iconButton('trash', t('삭제', 'Delete'), async () => { if (await app.remove([id])) app.go('#/library'); })),
+      item && h('p', { class: 'meta' },
+        item.channel && (item.channelId
+          ? h('a', { href: '#/channel/' + item.channelId }, item.channel)
+          : h('button', { type: 'button', class: 'plain', title: t('이 채널의 요약 찾기', 'Find summaries from this channel'), onclick: () => app.search(undefined, item.channel) }, item.channel)),
+        [
+          views && t(`조회수 ${views}회`, `${views} views`),
+          item.published && date(item.published),
+          item.duration && clock(item.duration),
+          item.pages && t(`${item.pages}쪽`, `${item.pages} pages`),
+          item.model,
+        ].filter(Boolean).map((fact) => h('span', {}, fact)),
+        item.url && h('a', { href: item.url, target: '_blank', rel: 'noreferrer' }, t('원본 열기', 'Open source')))),
+    );
+  }
+
+  function drawSource() {
+    if (!wide || !item || !text) return source.replaceChildren();
+    const pdf = item.type === 'pdf';
+    const facts = pdf
+      ? [item.pages && t(`${item.pages}쪽`, `${item.pages} pages`), item.size && (item.size / 1048576).toFixed(1) + ' MB']
+      : [item.duration && clock(item.duration), t(`${text.lines.length}단락`, `${text.lines.length} paragraphs`)];
+    fill(source, h('button', { type: 'button', class: 'source', onclick: () => { select('script'); reveal(bar, 0); } },
+      icon(pdf ? 'pdf' : 'doc'),
+      h('span', {}, h('b', {}, pdf ? t('PDF 파일', 'PDF file') : item.type === 'youtube' ? t('스크립트', 'Script') : t('원문', 'Text')), h('small', {}, facts.filter(Boolean).join(' · ')))));
+  }
 
   // ----- web chats -----
 
@@ -372,74 +503,167 @@ export async function itemView(id, app) {
       h('li', {}, t('답이 끝나면 복사해서 여기에 붙여 넣으세요.', 'When the reply is done, copy it and paste it here.'),
         h('textarea', { rows: 2, 'aria-label': t('답 붙여넣기', 'Paste the reply'), placeholder: 'Ctrl+V / ⌘V', onpaste: (event) => takeReply(event.clipboardData.getData('text/plain'), site) })));
 
+  // ----- page -----
+
   const top = h('header');
   const lead = h('div', { class: 'lead' });
-  const bar = h('div', { class: 'tabs', role: 'tablist' });
+  const bar = h('div', { class: 'tabs', role: 'tablist', onkeydown: (event) => {
+    const names = tabs().map(([name]) => name);
+    const at = names.indexOf(state.tab);
+    const next = { ArrowLeft: at - 1, ArrowRight: at + 1, Home: 0, End: -1 }[event.key];
+    if (next === undefined) return;
+    event.preventDefault();
+    select(names.at(next % names.length));
+    bar.querySelector('[aria-selected=true]').focus();
+  } });
   const panel = h('div', { class: 'tab-panel', role: 'tabpanel' });
+  const ai = h('p', { class: 'ai muted' }, t('AI가 쓴 글입니다. 틀릴 수 있으니 중요한 내용은 원본에서 확인하세요.', 'Written by AI. It can be wrong, so check important points against the source.'));
   const foot = h('footer');
+  const more = h('div');
+  const dock = h('div', { class: 'docked' }, chat.box.dock);
+  const actionBar = h('div', { class: 'action-bar' });
+  const overlay = h('div', { class: 'overlay' });
+  let asked = false; // channelMore
+
+  function drawActionBar() {
+    fill(actionBar,
+      iconButton('note', t('새 노트', 'New note'), () => {
+        state.draft ??= { title: '', body: '' };
+        drawNote();
+        overlay.querySelector('input').focus();
+      }),
+      h('div', { class: 'row actions' },
+        iconButton('copy', t('복사', 'Copy'), copyTab, { disabled: !canCopy() }),
+        iconButton('share', t('공유', 'Share'), () => openShare([id]), { disabled: !item })));
+  }
+  function drawNote() {
+    overlay.hidden = !state.draft;
+    if (!state.draft) return overlay.replaceChildren();
+    if (overlay.firstChild) return; // redrawing would take the caret away
+    overlay.append(noteForm(state, {
+      link: { title: item?.title ?? videoUrl, url: item?.url ?? videoUrl, ...(item && { id }) },
+      openTab: app.openTab,
+      done: () => { drawNote(); drawNotes(); actionBar.firstChild?.focus(); },
+    }));
+  }
+
+  /** What happened, what to do, and one main action. */
+  function failure({ error, code }) {
+    const fromYouTube = ['no-captions', 'unavailable', 'blocked', 'withheld'].includes(code);
+    return h('div', { class: 'failure', role: 'alert' },
+      h('h2', {}, t('요약하지 못했습니다', 'Could not summarize')),
+      h('p', { class: 'error' }, error),
+      code === 'no-captions' && h('p', { class: 'muted' }, t('자막이 있는 영상을 열면 요약할 수 있습니다.', 'Open a video that has captions to summarize it.')),
+      !fromYouTube && h('p', { class: 'muted' }, t('설정에서 연결을 확인한 뒤 다시 시도하세요.', 'Check the connection in Settings, then try again.')),
+      h('div', { class: 'row' },
+        h('button', { class: 'primary', type: 'button', onclick: run }, t('다시 시도', 'Try again')),
+        !fromYouTube && h('button', { type: 'button', onclick: () => (app.embed ? app.openTab('#/settings') : app.go('#/settings')) }, t('설정 열기', 'Open Settings'))));
+  }
 
   function draw() {
     const job = jobs.get(id);
     const content = parse(job?.raw || item?.raw);
-    if (!tabs().some(([name]) => name === tab)) tab = 'article';
-    fill(top,
-      app.embed ? h('b', { class: 'brand' }, h('img', { src: 'icons/48.png', alt: '' }), 'LiveWiki Alter') : h('h1', {}, item?.title ?? t('유튜브 영상', 'YouTube video')),
-      actions(),
-      !app.embed && item && h('p', { class: 'muted meta' },
-        item.channel && h('button', { type: 'button', class: 'plain', title: t('이 채널의 요약 찾기', 'Find summaries from this channel'), onclick: () => app.search(undefined, item.channel) }, item.channel),
-        item.url && h('a', { href: item.url, target: '_blank', rel: 'noreferrer' }, t('원본 열기', 'Open source')),
-        [item.duration && clock(item.duration), item.pages && t(`${item.pages}쪽`, `${item.pages} pages`), item.size && (item.size / 1048576).toFixed(1) + ' MB', item.model]
-          .filter(Boolean).map((fact) => h('span', {}, fact))),
-    );
+    const folded = app.embed && !!ctx.settings.panelFolded;
+    const writingNow = busy();
+    if (!tabs().some(([name]) => name === state.tab)) state.tab = 'article';
+    const ready = !!(item || content.summary.length || writingNow);
+    // Nothing summarized yet: the panel shows the shape of what will come, with the one action on it.
+    const covered = app.embed && !job && !item?.raw && (!item || state.tab === 'timeline');
+    const summary = content.summary.length > 0 && h('div', { class: 'summary' }, h('h2', {}, t('핵심 요약', 'Key points')), h('ol', {}, content.summary.map((line) => h('li', {}, h('span', {}, rich(line, jump))))));
+    const start = !ctx.connection ? app.connectCard() : !job && !item?.raw && h('button', { class: 'primary big', type: 'button', onclick: run }, item && item.type !== 'youtube' ? t('요약하기', 'Summarize') : t('영상 요약하기', 'Summarize video'));
+
+    if (app.embed) {
+      drawPanelHeader(folded);
+      postHeight(folded);
+      root.classList.toggle('folded-card', folded);
+      drawActionBar();
+      drawNote();
+    } else drawPageHeader();
+    // Room for times past an hour.
+    root.style.setProperty('--stamp', item?.duration >= 3600 ? '56px' : '40px');
+
     fill(lead,
-      !ctx.connection && app.connectCard(),
-      job?.error && h('p', { class: 'error', role: 'alert' }, job.error, ' ', h('button', { type: 'button', onclick: run }, t('다시 시도', 'Try again'))),
-      busy() && h('div', { class: 'row busy', role: 'status' }, h('span', { class: 'spinner' }), job.raw ? t('요약을 쓰는 중입니다…', 'Writing the summary…') : t('내용을 읽는 중입니다…', 'Reading the source…'), h('button', { type: 'button', onclick: () => jobs.get(id)?.control.abort() }, t('중지', 'Stop'))),
+      !covered && start,
+      job?.error && failure(job),
       job?.prompt && pasteCard(job),
-      !job && !item?.raw && ctx.connection && h('button', { class: 'primary big', type: 'button', onclick: run }, item && item.type !== 'youtube' ? t('요약하기', 'Summarize') : t('영상 요약하기', 'Summarize video')),
-      !item?.raw && planNote(),
-      content.summary.length > 0 && h('div', { class: 'summary' }, h('h2', {}, t('핵심 요약', 'Key points')), h('ol', {}, content.summary.map((line) => h('li', {}, h('span', {}, rich(line, jump)))))),
-      !busy() && item?.truncated && h('p', { class: 'error' }, t('모델의 출력 한도에 걸려 요약이 중간에 끊겼습니다.', 'The summary was cut off by the output limit of the model.')),
+      (!item?.raw || writingNow) && planNote(),
+      !app.embed && summary,
+      !app.embed && writingNow && !summary && ghost({ points: true, live: true }),
+      !writingNow && item?.truncated && h('p', { class: 'error' }, t('모델의 출력 한도에 걸려 요약이 중간에 끊겼습니다.', 'The summary was cut off by the output limit of the model.')),
+      writingNow && h('div', { class: 'float pill', role: 'status' }, h('span', { class: 'spinner' }), h('span', {}, writing(job.raw, item?.type)), h('button', { type: 'button', class: 'quiet', onclick: () => jobs.get(id)?.control.abort() }, t('중지', 'Stop'))),
     );
 
-    const ready = item || content.summary.length;
-    bar.hidden = panel.hidden = !ready;
-    if (!ready) return;
-    fill(bar, tabs().map(([name, label]) =>
-      h('button', { type: 'button', role: 'tab', 'aria-selected': String(tab === name), onclick: () => { tab = name; draw(); } }, label)));
-    if (tab === 'chat') {
-      chat.refresh();
-      if (shown !== 'chat') panel.replaceChildren(chat.node);
-    } else {
-      const nodes = { timeline, article, script, map }[tab](content);
-      fill(panel, nodes.length ? nodes : h('p', { class: 'empty' }, busy() ? t('작성 중입니다…', 'Writing…') : t('아직 요약이 없습니다.', 'No summary yet.')));
+    drawStrip(content, covered);
+    bar.hidden = !ready;
+    panel.hidden = !ready && !covered;
+    dock.hidden = !ready || (app.embed && state.tab !== 'chat');
+    ai.hidden = !item?.raw || state.tab === 'chat' || state.tab === 'script';
+    more.hidden = state.tab === 'chat';
+    foot.hidden = app.embed && state.tab === 'chat'; // in the card they would push the chat input's log away
+    root.classList.toggle('busy-card', writingNow);
+    if (ready) {
+      const focused = bar.contains(document.activeElement);
+      fill(bar, tabs().map(([name, title]) =>
+        h('button', { type: 'button', role: 'tab', 'aria-selected': String(state.tab === name), tabindex: state.tab === name ? '0' : '-1', onclick: () => select(name) }, title)));
+      if (focused) bar.querySelector('[aria-selected=true]').focus();
     }
-    shown = tab;
+    if (covered) {
+      fill(panel, preview(start));
+      shown = null;
+      return;
+    }
+    if (!ready) return;
+    if (state.tab === 'chat') {
+      chat.box.refresh();
+      if (shown !== 'chat') panel.replaceChildren(chat.box.log);
+    } else {
+      const nodes = state.tab === 'timeline' ? timeline(content, state.closed, jump, app.embed && (item?.type === 'pdf' ? t('페이지', 'Pages') : t('타임라인', 'Timeline')))
+        : state.tab === 'article' ? article(content, jump, reveal)
+        : state.tab === 'script' ? (item && text ? script() : [])
+        : map(content, item, state);
+      fill(panel,
+        app.embed && state.tab === 'timeline' && summary,
+        nodes.length ? nodes
+          : writingNow && state.tab === 'timeline' ? ghost({ points: app.embed && !summary, topics: true, live: true })
+          : writingNow ? h('p', { class: 'empty' }, t('작성 중입니다…', 'Writing…'))
+          : !job && h('p', { class: 'empty' }, t('아직 요약이 없습니다.', 'No summary yet.')));
+    }
+    shown = state.tab;
+    if (state.tab === 'map') centerMap();
+    mark(false);
+    drawSource();
+    if (!asked && item?.type === 'youtube') {
+      asked = true;
+      // From the panel, another video opens in a tab: this one stays with the video on the page.
+      channelMore(item, app.embed ? { ...app, openYoutube: (video) => app.openTab('#/item/yt-' + video) } : app).then((node) => node && more.append(node), () => {});
+    }
   }
 
   async function drawNotes() {
     const notes = (await store.listItems()).filter((note) => note.type === 'note' && note.links.some((entry) => entry.id === id));
     fill(foot, notes.length > 0 && h('h2', {}, t(`노트 ${notes.length}개`, `Notes (${notes.length})`)), notes.map((note) =>
-      h('a', { class: 'note-link', href: '#/note/' + note.id, onclick: (event) => { if (app.embed) { event.preventDefault(); app.openTab('#/note/' + note.id); } } }, icon('note'), note.title || note.body.slice(0, 60) || t('(제목 없음)', '(Untitled)'))));
+      h('a', { class: 'note-link', href: '#/note/' + note.id }, icon('note'), note.title || note.body.slice(0, 60) || t('(제목 없음)', '(Untitled)'))));
   }
 
-  // ----- following the video -----
+  // ----- messages -----
 
   function onTime(seconds) {
-    if (tab !== 'script') return;
-    const rows = [...panel.querySelectorAll('[data-s]')];
-    const row = rows.findLast((candidate) => Number(candidate.dataset.s) <= seconds);
-    if (!row || row.classList.contains('now')) return;
-    panel.querySelector('.now')?.classList.remove('now');
-    row.classList.add('now');
-    if (!follow) return;
-    // Not scrollIntoView: inside the iframe that would scroll the YouTube page too.
-    const page = document.scrollingElement;
-    page.scrollTo({ top: page.scrollTop + row.getBoundingClientRect().top - innerHeight / 3, behavior: 'smooth' });
+    now = seconds;
+    mark(false);
   }
   function onMessage(event) {
     if (event.origin !== 'https://www.youtube.com') return;
-    if (app.embed) return void ('time' in event.data && onTime(event.data.time));
+    if (app.embed) {
+      if (!event.data || typeof event.data !== 'object') return; // other scripts on YouTube may send strings
+      if ('time' in event.data) onTime(event.data.time);
+      if ('dark' in event.data) {
+        pageDark = !!event.data.dark;
+        if (ctx.settings.theme !== 'system') return;
+        document.documentElement.style.colorScheme = pageDark ? 'dark' : 'light';
+        draw();
+      }
+      return;
+    }
     if (event.source !== viewer?.contentWindow) return;
     try {
       const time = JSON.parse(event.data).info?.currentTime;
@@ -458,18 +682,48 @@ export async function itemView(id, app) {
       drawSide();
     }, 150);
   };
+
+  body.append(lead, bar, panel, ai, foot, more);
+  const root = app.embed
+    ? h('article', { class: 'item card-panel' }, top, body, dock, actionBar, back, overlay)
+    : h('article', { class: 'item' + (wide && item?.type !== 'web' ? ' split' : '') }, h('div', { class: 'column' }, top, stripBox, body, dock, back), wide && side);
+  // The panel's iframe must not navigate away from the video: its links open in a tab.
+  if (app.embed) root.addEventListener('click', (event) => {
+    const link = event.target.closest('a[href^="#/"]');
+    if (!link) return;
+    event.preventDefault();
+    app.openTab(link.getAttribute('href'));
+  });
+  // The panel keeps its tabs and the time strip above the scrolling body.
+  if (app.embed) {
+    root.insertBefore(bar, body);
+    root.insertBefore(stripBox, body);
+  }
+
+  const scrollTarget = app.embed ? body : window;
+  scrollTarget.addEventListener('scroll', onScroll);
+  const hand = ['wheel', 'touchmove', 'pointerdown', 'keydown'];
+  hand.forEach((type) => scrollTarget.addEventListener(type, byHand, { passive: true }));
   watchers.add(watch);
   addEventListener('message', onMessage);
   draw();
   drawSide();
   drawNotes();
+  // The caller puts the node on the page after this returns.
+  const restore = setTimeout(() => {
+    scrolls().scrollTop = state.scroll[state.tab] ?? 0;
+    centerMap();
+  });
   return {
-    node: h('article', { class: 'item' + (wide && item?.type !== 'web' ? ' split' : '') }, h('div', { class: 'body' }, top, lead, bar, panel, foot), wide && side),
+    node: root,
+    update: async () => { await load(); draw(); drawNotes(); },
     leave() {
       watchers.delete(watch);
       clearTimeout(queued);
+      clearTimeout(restore);
+      scrollTarget.removeEventListener('scroll', onScroll);
+      hand.forEach((type) => scrollTarget.removeEventListener(type, byHand));
       removeEventListener('message', onMessage);
-      chat.stop();
       translating?.abort();
       if (viewer?.src.startsWith('blob:')) URL.revokeObjectURL(viewer.src.split('#')[0]);
     },

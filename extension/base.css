@@ -1,0 +1,271 @@
+/* The foundation every screen stands on: docs/design.md in CSS.
+   Element rules sit in :where() and variants are one class, so a screen can override anything with a plain selector. */
+
+@font-face {
+  font-family: 'Pretendard Variable';
+  src: url('fonts/PretendardVariable.woff2') format('woff2');
+  font-weight: 45 920;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: light dark;
+
+  --page: light-dark(#ffffff, #111113);
+  --rail: light-dark(#f7f7f8, #0b0b0d);
+  --raised: light-dark(#ffffff, #1b1b1e);
+  --soft: light-dark(#f4f4f5, #1d1d21);
+  --hover: light-dark(#eaeaec, #2a2a2f);
+  --line: light-dark(#e9e9ec, #27272c);
+  --edge: light-dark(#8e8e96, #6e6e77);
+  --ink: light-dark(#18181b, #f1f1f3);
+  --muted: light-dark(#62626b, #a1a1aa);
+  --accent: light-dark(#18181b, #f1f1f3);
+  --fill: light-dark(#18181b, #f4f4f5);
+  --on-fill: light-dark(#ffffff, #111113);
+  --tint: light-dark(#efeff1, #27272c);
+  --now: #ffc53d;
+  --on-now: #1c1400;
+  --now-soft: light-dark(#fff6dc, #262117);
+  --danger: light-dark(#c02a1d, #ff9d92);
+  --ok: light-dark(#13734a, #6fd6a2);
+  /* floating things: in dark a shadow alone does not show, so a ring of white goes with it */
+  --shadow: 0 0 0 1px light-dark(transparent, rgb(255 255 255 / 0.08)), 0 1px 2px light-dark(rgb(0 0 0 / 0.04), transparent), 0 12px 32px light-dark(rgb(0 0 0 / 0.08), rgb(0 0 0 / 0.5));
+  /* the large field on the home page, the one raised thing in the flow of a page */
+  --shadow-field: inset 0 1px 0 light-dark(transparent, rgb(255 255 255 / 0.04)), 0 1px 2px light-dark(rgb(0 0 0 / 0.04), transparent), 0 6px 20px light-dark(rgb(0 0 0 / 0.05), transparent);
+
+  --radius-s: 6px;
+  --radius-m: 10px;
+  --radius-l: 14px;
+  --control: 36px;
+  --control-big: 44px;
+  --ease: cubic-bezier(0.23, 1, 0.32, 1);
+  --fast: 160ms;
+
+  --sans: 'Pretendard Variable', system-ui, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+  --ui: 500 14px/20px var(--sans);
+  --small: 450 13px/18px var(--sans);
+  --read: 400 16px/28px var(--sans);
+  --topic: 650 16px/24px var(--sans);
+
+  font: var(--ui);
+  scrollbar-color: color-mix(in srgb, var(--edge) 55%, transparent) transparent;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* the panel on YouTube is denser */
+:where(body.embed) {
+  --control: 32px;
+  --read: 400 14px/23px var(--sans);
+  --topic: 650 14.5px/22px var(--sans);
+}
+
+/* ---------- reset ---------- */
+
+*, ::before, ::after { box-sizing: border-box; }
+* { scrollbar-width: thin; }
+[hidden] { display: none !important; }
+/* Chrome shrinks the body of extension pages to 75% */
+body { margin: 0; font: inherit; background: var(--page); color: var(--ink); word-break: keep-all; overflow-wrap: anywhere; }
+:where(h1, h2, h3, h4, p, figure, dl, dd) { margin: 0; }
+:where(ul, ol) { margin: 0; padding: 0; list-style: none; }
+:where(img, svg) { max-width: 100%; }
+:where(a) { color: inherit; text-underline-offset: 3px; touch-action: manipulation; }
+:where(p a:not([class])) { color: var(--accent); text-decoration: underline; }
+/* a 1px inner ring on thumbnails, so that a white picture does not run into the page */
+:where(.ringed, .thumb, .card img, .shot img) { outline: 1px solid light-dark(rgb(0 0 0 / 0.06), rgb(255 255 255 / 0.08)); outline-offset: -1px; }
+::selection { background: color-mix(in srgb, var(--accent) 28%, transparent); }
+::placeholder { color: var(--muted); }
+:where(:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* ---------- type ---------- */
+
+:where(h1, h2, h3, h4) { text-wrap: balance; }
+:where(h1) { font: 700 26px/34px var(--sans); letter-spacing: -0.02em; }
+:where(h2) { font: 700 18px/26px var(--sans); letter-spacing: -0.01em; }
+:where(h3) { font: var(--topic); }
+:where(h4) { font: 700 14px/20px var(--sans); }
+:where(p) { text-wrap: pretty; }
+:where(small) { font: var(--small); color: var(--muted); }
+:where(strong, b) { font-weight: 700; }
+:where(time, output, td, th) { font-variant-numeric: tabular-nums; }
+/* text people sit and read */
+:where(.prose, .article, .message, .summary, .topic ul, .script, .note-body, .doc-text) { font: var(--read); }
+:where(.prose, .article, .doc-text) p { max-width: 68ch; }
+
+/* ---------- buttons ---------- */
+
+:where(button, select, input, textarea) { margin: 0; font: inherit; color: inherit; letter-spacing: inherit; caret-color: var(--accent); }
+:where(button, a.button) {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-height: var(--control); padding: 6px 14px; border: 0; border-radius: var(--radius-m);
+  background: var(--soft); overflow-wrap: break-word; text-decoration: none; cursor: pointer; touch-action: manipulation;
+  transition: background-color var(--fast) ease, color var(--fast) ease, transform var(--fast) var(--ease);
+}
+:where(button:hover:not(:disabled), a.button:hover) { background: var(--hover); }
+:where(button:active:not(:disabled), a.button:active) { transform: scale(0.98); }
+:where(button:disabled) { opacity: 0.45; cursor: default; }
+/* the ring and the weight say pressed without any color */
+:where(button[aria-pressed='true']) { background: var(--tint); box-shadow: inset 0 0 0 1px var(--ink); font-weight: 700; }
+
+.primary { background: var(--fill); color: var(--on-fill); font-weight: 650; }
+.primary:where(:hover:not(:disabled)) { background: color-mix(in srgb, var(--fill) 85%, var(--page)); }
+.danger { color: var(--danger); }
+.big { width: 100%; min-height: var(--control-big); font-size: 15px; }
+.chatgpt { border: 1px solid light-dark(#000000, var(--edge)); background: #000000; color: #ffffff; font-weight: 650; }
+.chatgpt:where(:hover:not(:disabled)) { background: color-mix(in srgb, #000000 82%, #ffffff); }
+
+.plain { min-height: 0; padding: 0; border-radius: var(--radius-s); background: none; color: var(--accent); text-decoration: underline; }
+.plain:where(:active) { transform: none; }
+.quiet { min-height: 28px; padding: 2px 8px; border-radius: var(--radius-s); gap: 4px; background: none; color: var(--muted); font: var(--small); }
+.quiet:where(:hover:not(:disabled)) { background: var(--soft); color: var(--ink); }
+.icon-button { flex: none; width: var(--control); height: var(--control); min-height: var(--control); padding: 0; background: none; color: var(--muted); }
+/* aria-expanded alone is a fold button, which must not look held; with aria-haspopup its menu is open */
+.icon-button:where(:hover:not(:disabled), [aria-haspopup][aria-expanded='true']) { background: var(--hover); color: var(--ink); }
+.icon-button.primary { background: var(--fill); color: var(--on-fill); }
+.icon-button.primary:where(:hover:not(:disabled)) { background: color-mix(in srgb, var(--fill) 85%, var(--page)); }
+.icon { flex: none; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ---------- form controls ---------- */
+
+:where(select, textarea, input:not([type='checkbox'], [type='radio'], [type='range'], [type='file'], [type='color'])) {
+  min-height: var(--control); border: 1px solid var(--edge); border-radius: var(--radius-m); background: var(--page);
+}
+:where(textarea, input:not([type='checkbox'], [type='radio'], [type='range'], [type='file'], [type='color'])) { width: 100%; padding: 6px 12px; }
+:where(select, textarea, input):where(:focus-visible) { outline-offset: 0; border-color: var(--accent); }
+:where(input:disabled, textarea:disabled, select:disabled) { opacity: 0.45; }
+:where(input[aria-invalid='true'], textarea[aria-invalid='true']) { border-color: var(--danger); }
+:where(select) { max-width: 100%; padding: 6px 8px 6px 10px; cursor: pointer; }
+:where(option) { background: var(--raised); color: var(--ink); }
+:where(textarea) { display: block; padding-block: 8px; line-height: 22px; resize: vertical; }
+
+:where(input[type='checkbox']) {
+  appearance: none; position: relative; flex: none; width: 18px; height: 18px;
+  border: 1px solid var(--edge); border-radius: 5px; background: var(--page); cursor: pointer;
+}
+:where(input[type='checkbox']:checked, input[type='checkbox']:indeterminate) { border-color: var(--fill); background: var(--fill); }
+:where(input[type='checkbox']:checked)::after { content: ''; position: absolute; left: 5px; top: 2px; width: 6px; height: 10px; border: solid var(--on-fill); border-width: 0 2px 2px 0; rotate: 45deg; }
+:where(input[type='checkbox']:indeterminate)::after { content: ''; position: absolute; left: 3px; top: 7px; width: 10px; height: 2px; background: var(--on-fill); }
+:where(input[type='checkbox']:disabled) { cursor: default; }
+
+/* The position of the knob says on or off; the color only repeats it. */
+:where(input)[role='switch'] { width: 40px; height: 24px; border-radius: 99px; background: var(--soft); transition: background-color var(--fast) ease; }
+:where(input)[role='switch']::after { content: ''; position: absolute; left: 3px; top: 3px; width: 16px; height: 16px; border: 0; border-radius: 50%; background: var(--edge); rotate: none; transition: translate var(--fast) var(--ease); }
+:where(input)[role='switch']:checked { background: var(--fill); }
+:where(input)[role='switch']:checked::after { background: var(--on-fill); translate: 16px 0; }
+.switch { display: grid; gap: 4px; }
+
+:where(label) { display: grid; gap: 6px; font-weight: 650; }
+:where(label > *) { font-weight: 500; }
+.check { display: inline-flex; align-items: center; gap: 8px; min-height: var(--control); font-weight: 500; cursor: pointer; }
+
+/* ---------- layout helpers and messages ---------- */
+
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.spread { justify-content: space-between; }
+.end { justify-content: flex-end; }
+.muted { color: var(--muted); }
+.error { color: var(--danger); }
+.empty { display: grid; justify-items: center; gap: 12px; padding: 48px 16px; color: var(--muted); text-align: center; text-wrap: balance; }
+.notice { display: grid; gap: 12px; padding: 16px; border-radius: var(--radius-l); background: var(--soft); }
+.notice.row { display: flex; }
+/* On a notice or a dialog the soft fill of a button would not show (dark --soft is all but --raised). */
+.notice button:where(:not(.primary, .chatgpt, .plain, .quiet, .icon-button)),
+:where(dialog) button:where(:not(.primary, .chatgpt, .plain, .quiet, .icon-button)) { background: var(--hover); }
+.notice button:where(:not(.primary, .chatgpt, .plain, .quiet, .icon-button):hover:not(:disabled)),
+:where(dialog) button:where(:not(.primary, .chatgpt, .plain, .quiet, .icon-button):hover:not(:disabled)) { background: color-mix(in srgb, var(--hover), var(--ink) 8%); }
+
+/* ---------- tabs ---------- */
+
+.tabs { display: flex; gap: 4px; overflow-x: auto; border-bottom: 1px solid var(--line); background: var(--page); scrollbar-width: none; }
+.tabs button { flex: none; min-height: 40px; padding: 0 10px; border-radius: 0; border-block: 2px solid transparent; background: none; color: var(--muted); white-space: nowrap; transition: none; }
+.tabs button:where(:hover) { background: none; color: var(--ink); }
+.tabs button:where(:active) { transform: none; }
+.tabs button[aria-selected='true'] { border-bottom-color: var(--ink); color: var(--ink); font-weight: 700; }
+.tabs button:focus-visible { outline-offset: -2px; }
+
+/* ---------- time stamps and inline marks ---------- */
+
+.ref {
+  display: inline-flex; flex: none; min-height: 0; padding: 0 4px; border: 0; border-radius: var(--radius-s); background: none;
+  color: var(--muted); font: 600 12.5px/20px var(--sans); font-variant-numeric: tabular-nums;
+}
+.ref:where(:hover) { background: var(--hover); color: var(--ink); }
+:where(.ref, time, output) { white-space: nowrap; }
+.now > summary .ref { background: var(--now); color: var(--on-now); }
+:where(mark) { padding: 1px 2px; border-radius: 3px; background: var(--now-soft); color: inherit; box-decoration-break: clone; }
+:where(code) { padding: 1px 5px; border-radius: var(--radius-s); background: var(--soft); font: 0.92em ui-monospace, Consolas, monospace; }
+
+/* ---------- loading ---------- */
+
+.spinner { display: inline-block; flex: none; width: 16px; height: 16px; border: 2px solid color-mix(in srgb, currentColor 22%, transparent); border-top-color: currentColor; border-radius: 50%; animation: spin 0.8s linear infinite; }
+/* a bar in the shape of a line of text; the caller gives it a width */
+.skeleton { display: block; height: 12px; border-radius: var(--radius-s); background: var(--hover); animation: pulse 1.4s ease-in-out infinite alternate; }
+@keyframes spin { to { rotate: 1turn; } }
+@keyframes pulse { to { opacity: 0.45; } }
+
+/* ---------- floating things ---------- */
+
+:where(dialog) {
+  width: min(440px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); padding: 24px; overscroll-behavior: contain;
+  border: 1px solid var(--line); border-radius: var(--radius-l); background: var(--raised); color: var(--ink); box-shadow: var(--shadow);
+  opacity: 0; transform: scale(0.97);
+  transition: opacity var(--fast) var(--ease), transform var(--fast) var(--ease), overlay var(--fast) allow-discrete, display var(--fast) allow-discrete;
+}
+:where(dialog[open]) {
+  opacity: 1; transform: none;
+  @starting-style { opacity: 0; transform: scale(0.97); }
+}
+:where(dialog)::backdrop { background: rgb(5 7 14 / 0.5); }
+:where(dialog form) { display: grid; gap: 16px; }
+:where(dialog h3) { font: 700 18px/26px var(--sans); letter-spacing: -0.01em; }
+
+/* popup menu (lib/dom.js), placed below and right-aligned to its button */
+.menu {
+  position: fixed; inset: auto; margin: 0; min-width: 184px; max-width: calc(100vw - 16px); max-height: calc(100vh - 16px); overflow: auto; padding: 4px;
+  border: 1px solid var(--line); border-radius: var(--radius-l); background: var(--raised); color: var(--ink); box-shadow: var(--shadow);
+  transform-origin: top right; transition: opacity var(--fast) var(--ease), transform var(--fast) var(--ease);
+  @starting-style { opacity: 0; transform: scale(0.97); }
+}
+.menu button { display: flex; width: 100%; justify-content: flex-start; gap: 10px; padding: 6px 12px 6px 10px; background: none; text-align: left; white-space: nowrap; }
+.menu button:where(:hover, :focus-visible) { background: var(--hover); }
+.menu button:focus-visible { outline-offset: -2px; }
+.menu button:where(:active) { transform: none; }
+.menu .icon { color: var(--muted); }
+
+#toast {
+  position: fixed; left: 50%; bottom: 24px; z-index: 10; display: flex; align-items: center; gap: 12px; width: max-content; max-width: calc(100vw - 32px);
+  padding: 10px 16px; border-radius: var(--radius-m); background: var(--ink); color: var(--page); box-shadow: var(--shadow);
+  opacity: 0; translate: -50% 12px; pointer-events: none; transition: opacity var(--fast) var(--ease), translate var(--fast) var(--ease);
+}
+#toast.show { opacity: 1; translate: -50% 0; pointer-events: auto; }
+#toast button { flex: none; white-space: nowrap; min-height: 0; padding: 2px 8px; border-radius: var(--radius-s); background: none; color: inherit; font-weight: 700; text-decoration: underline; }
+#toast button:focus-visible { outline-color: currentColor; }
+
+.pill {
+  display: flex; align-items: center; gap: 8px; width: max-content; max-width: calc(100vw - 24px); padding: 4px 8px 4px 14px;
+  border: 1px solid var(--line); border-radius: 99px; background: var(--raised); box-shadow: var(--shadow); font: var(--small);
+}
+.float { position: fixed; z-index: 3; bottom: 104px; box-shadow: var(--shadow); }
+button.float { border: 1px solid var(--line); border-radius: 99px; background: var(--raised); color: var(--accent); }
+button.float:where(:hover) { background: var(--hover); }
+.pill button:where(:hover:not(:disabled)) { background: var(--hover); }
+
+/* ---------- tables and disclosures ---------- */
+
+:where(table) { width: 100%; border-collapse: collapse; }
+:where(th, td) { padding: 10px 8px; border-bottom: 1px solid var(--line); text-align: left; }
+:where(th, td) > input[type='checkbox'] { display: block; }
+:where(th) { color: var(--muted); font: 650 13px/18px var(--sans); }
+:where(tbody tr:hover) { background: var(--soft); }
+:where(tbody tr:has(input:checked)) { background: var(--tint); }
+:where(summary) { border-radius: var(--radius-s); cursor: pointer; touch-action: manipulation; }
+:where(summary)::marker { color: var(--muted); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after { transition: none !important; scroll-behavior: auto !important; }
+  button:active, a.button:active { transform: none !important; }
+  dialog, .menu { transform: none !important; }
+  .skeleton { animation: none; }
+  .spinner { animation: pulse 0.8s ease-in-out infinite alternate; }
+}

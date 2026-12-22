@@ -1,3 +1,7 @@
+import { readTab } from './lib/extract.js';
+import { setQuickMenu, syncQuickMenu } from './lib/quick.js';
+import { addWeb, createItem, getItem, onChange, settings } from './lib/store.js';
+
 // The API key lives in storage.local, so keep content scripts out of it.
 chrome.storage.local.setAccessLevel({ accessLevel: 'TRUSTED_CONTEXTS' });
 
@@ -13,7 +17,9 @@ const rule = (id, condition, requestHeaders) => ({
   action: { type: 'modifyHeaders', requestHeaders },
 });
 
-chrome.runtime.onInstalled.addListener(() => {
+chrome.runtime.onInstalled.addListener(({ reason }) => {
+  if (reason === 'install') chrome.tabs.create({ url: chrome.runtime.getURL('app.html#/welcome') });
+  syncQuickMenu(); // an update drops registered content scripts
   chrome.declarativeNetRequest.updateDynamicRules({
     removeRuleIds: [1, 2, 3],
     addRules: [
@@ -32,3 +38,66 @@ chrome.runtime.onInstalled.addListener(() => {
     ],
   });
 });
+
+// ---------- quick menu ----------
+
+// Content scripts cannot read storage.local, so they are told what they need: this menu and the thumbnail button.
+const quickState = async () => {
+  const { quickMenu, thumbButton, ui } = await settings();
+  return { on: !!quickMenu, thumb: thumbButton, ui };
+};
+
+const text = (value, max) => typeof value === 'string' && value.length <= max;
+
+const actions = {
+  'quick:hello': async () => ({ ...(await quickState()), y: (await chrome.storage.local.get('quickPlace')).quickPlace }),
+  'quick:place': async ({ y }) => {
+    if (typeof y === 'number' && y >= 0 && y <= 1) await chrome.storage.local.set({ quickPlace: y });
+  },
+  'quick:note': async ({ title, body }, tab) => {
+    if (!text(title, 200) || !text(body, 100000) || !(title.trim() || body.trim())) return { error: 'invalid' };
+    const links = [{ title: tab.title || tab.url, url: tab.url }];
+    return { id: (await createItem({ type: 'note', title, body, links })).id };
+  },
+  'quick:save': async (message, tab) => {
+    const page = await readTab(tab.id);
+    if (page.pdf) return { error: 'pdf' };
+    if (!page.lines.length) return { error: 'empty' };
+    return { id: (await addWeb(page)).id };
+  },
+  'quick:open': async ({ id }) => {
+    const item = typeof id === 'string' && /^[\w-]{1,64}$/.test(id) && (await getItem(id));
+    if (!item) return { error: 'invalid' };
+    await chrome.tabs.create({ url: chrome.runtime.getURL(`app.html#/${item.type === 'note' ? 'note' : 'item'}/${id}`) });
+  },
+  'quick:hide': async () => {
+    await setQuickMenu(false);
+  },
+  // The user clicked the button on a thumbnail: peek.js may write that one summary without asking again.
+  // Page scripts cannot send this, and content scripts cannot read or write storage.session.
+  'quick:peek': async ({ id }, tab) => {
+    if (/^[\w-]{11}$/.test(id)) await chrome.storage.session.set({ ['peek:' + tab.id]: { id, time: Date.now() } });
+  },
+};
+
+chrome.runtime.onMessage.addListener((message, sender, respond) => {
+  // Only the quick menu and the thumbnail button, which run in the top frame of a web page. Extension pages use these messages for nothing.
+  const { tab, frameId, url, id } = sender;
+  if (id !== chrome.runtime.id || !tab || frameId !== 0 || !/^https?:/.test(url)) return;
+  if (!Object.hasOwn(actions, message?.type)) return;
+  actions[message.type](message, tab).then(respond, (error) => respond({ error: 'failed', detail: error.message }));
+  return true;
+});
+
+// Open tabs follow the setting and the language at once.
+let told;
+onChange(async (keys) => {
+  if (!keys.includes('settings')) return;
+  const state = await quickState();
+  if (JSON.stringify(state) === told) return;
+  told = JSON.stringify(state);
+  for (const tab of await chrome.tabs.query({})) chrome.tabs.sendMessage(tab.id, { type: 'quick:state', ...state }).catch(() => {});
+});
+
+// Site access can also be taken away in Chrome's own settings.
+chrome.permissions.onRemoved.addListener(() => syncQuickMenu());

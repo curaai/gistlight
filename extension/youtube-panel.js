@@ -7,6 +7,7 @@
 
   const post = (message) => frame?.contentWindow?.postMessage(message, ORIGIN);
   const player = () => document.querySelector('#movie_player video');
+  const dark = () => (document.documentElement.hasAttribute('dark') ? 1 : 0);
 
   /** Above the related videos: in the side column, or under the video when the window is narrow. */
   function place() {
@@ -28,8 +29,10 @@
     if (!id) return;
     if (!frame?.isConnected) {
       frame = document.createElement('iframe');
-      const dark = document.documentElement.hasAttribute('dark') ? 1 : 0;
-      frame.src = `${ORIGIN}/app.html?embed&v=${id}&dark=${dark}`;
+      const theme = dark();
+      frame.src = `${ORIGIN}/app.html?embed&v=${id}&dark=${theme}`;
+      // The theme may have changed while the frame was loading.
+      frame.addEventListener('load', () => dark() !== theme && post({ dark: dark() }));
       frame.title = 'LiveWiki Alter';
       frame.allow = 'clipboard-write';
       frame.style.cssText =
@@ -49,14 +52,17 @@
     const video = player();
     if (!video) return;
     video.currentTime = seconds;
-    video.play();
+    video.play().catch(() => {}); // interrupted by a navigation or blocked autoplay
   }
 
   addEventListener('message', (event) => {
     if (event.origin !== ORIGIN || event.source !== frame?.contentWindow) return;
-    if (event.data.height) frame.style.height = event.data.height + 'px';
-    if ('seek' in event.data) seek(event.data.seek);
+    const { height, seek: to } = event.data ?? {};
+    if (height) frame.style.height = height + 'px';
+    if (to !== undefined) seek(to);
   });
+
+  new MutationObserver(() => post({ dark: dark() })).observe(document.documentElement, { attributeFilter: ['dark'] });
 
   chrome.runtime.onMessage.addListener((message) => {
     if ('seek' in message) seek(message.seek);

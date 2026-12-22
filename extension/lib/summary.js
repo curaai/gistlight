@@ -17,6 +17,17 @@ export function clock(seconds) {
   return hours ? `${hours}:${rest}` : rest;
 }
 
+/** The segments of the time strip: the topics in time order, each with its length in seconds. */
+export function spans(topics, duration) {
+  const sorted = [...topics].sort((a, b) => a.s - b.s);
+  const end = duration > 0 ? duration : Infinity;
+  const out = sorted.map((topic, i) => ({ ...topic, length: Math.max(0, Math.min(sorted[i + 1]?.s ?? end, end) - topic.s) }));
+  const last = out.at(-1);
+  // Without a duration the last topic gets the average length of the others.
+  if (last && end === Infinity) last.length = out.slice(0, -1).reduce((sum, part) => sum + part.length, 0) / (out.length - 1) || 1;
+  return out;
+}
+
 // [12:34], [1:02:03], [p.4], and ranges or lists such as [12:34 - 13:00] or [p.4, p.5].
 const REF = String.raw`\[(?:p\.\s*\d+|\d{1,3}(?::\d{2}){1,2})(?:\s*[,~–-]\s*(?:p\.\s*)?\d[\d:]*)*\]`;
 

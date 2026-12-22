@@ -4,6 +4,12 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 ## [Unreleased]
 
+- A summary button on YouTube thumbnails opens the article in a popup, without leaving the page.
+- Wiki chat over everything you saved, wiki documents, channel pages, usage, and a getting-started page.
+- Sharing as text or an HTML file, and sync through a folder you pick.
+- A quick menu on web pages, off until you turn it on.
+- The YouTube panel can be folded, writes notes in place, and shares.
+- A new design: ink and amber, the Pretendard typeface, and a strip that shows the video by topic.
 - Use a ChatGPT plan instead of an API key, through OpenAI's Sign in with ChatGPT.
 - Use Claude, Gemini or ChatGPT on the web: copy the prepared prompt there and paste the reply back.
 

@@ -1,0 +1,53 @@
+/* The popup over YouTube: a fixed head, the article, a fixed row of actions. */
+html, body { height: 100%; }
+body { display: flex; flex-direction: column; overflow: hidden; }
+
+/* all three share one column of at most 68 characters of reading text */
+header, main, footer { font: var(--read); padding-inline: max(24px, (100% - 68ch) / 2); }
+
+header { display: flex; align-items: flex-start; gap: 12px; padding-block: 16px 12px; border-bottom: 1px solid var(--line); }
+header > div { flex: 1; min-width: 0; }
+header h1 { font: 700 18px/26px var(--sans); letter-spacing: -0.01em; }
+header h1 .skeleton { width: 60%; height: 16px; margin-block: 5px; }
+header p { color: var(--muted); font: var(--small); }
+header .icon-button { margin: -4px -8px 0 0; }
+header .icon-button .icon { rotate: 45deg; }
+
+main { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; padding-block: 20px 32px; }
+main:focus { outline: none; }
+main h2 { margin-bottom: 8px; }
+.points { margin-bottom: 24px; }
+.points ol { display: grid; gap: 8px; counter-reset: point; }
+.points li { display: flex; gap: 12px; counter-increment: point; }
+.points li::before { content: counter(point); flex: none; min-width: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+.contents { display: grid; justify-items: start; margin-bottom: 8px; }
+.contents b { font: 650 13px/18px var(--sans); color: var(--muted); }
+.contents ol { display: grid; justify-items: start; }
+.contents button { min-height: 28px; margin-left: -8px; padding: 2px 8px; color: var(--ink); font: var(--ui); text-align: left; justify-content: flex-start; }
+.article { display: grid; gap: 8px; }
+.article h3 { margin-top: 24px; font: 700 18px/26px var(--sans); letter-spacing: -0.01em; }
+.article ul, .article ol { padding-left: 20px; }
+.article ul { list-style: disc; }
+.article ol { list-style: decimal; }
+.article h4 { margin-top: 8px; }
+
+.state { display: grid; justify-items: start; gap: 12px; }
+.state .status { display: flex; align-items: center; gap: 8px; color: var(--muted); font: var(--ui); }
+.state > p { font: var(--ui); }
+.state .notice { justify-self: stretch; justify-items: start; font: var(--ui); }
+.bars { display: grid; gap: 24px; justify-self: stretch; padding-top: 4px; }
+.bars div { display: grid; gap: 12px; }
+.bars div i:first-child { height: 16px; }
+
+footer { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-block: 12px; border-top: 1px solid var(--line); }
+footer button { min-height: var(--control-big); font: var(--ui); }
+footer .primary { font-weight: 650; }
+footer .icon-button { width: var(--control-big); height: var(--control-big); margin-left: auto; }
+body.compact main { padding-block: 16px; }
+#toast { bottom: 80px; }
+
+@media (max-width: 500px) {
+  header, main, footer { padding-inline: 16px; }
+  footer button:not(.icon-button) { flex: 1; padding-inline: 8px; }
+}

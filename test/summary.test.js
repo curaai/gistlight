@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { applyTranslation, batches, clock, inline, numbered, parse, parseRef, sourceText, system, toMarkdown, toSrt } from '../extension/lib/summary.js';
+import { applyTranslation, batches, clock, inline, numbered, parse, parseRef, sourceText, spans, system, toMarkdown, toSrt } from '../extension/lib/summary.js';
 
 const RAW = `# SUMMARY
 - First ==point==.
@@ -90,4 +90,15 @@ test('adds AGENTS.md to the base rules only when there is one', () => {
   assert.ok(!system('').includes('AGENTS.md'));
   assert.ok(system('- Be brief.\n').startsWith(system('')));
   assert.match(system('- Be brief.\n'), /<agents_md>\n- Be brief\.\n<\/agents_md>$/);
+});
+
+test('measures the segments of the time strip', () => {
+  const lengths = (starts, duration) => spans(starts.map((s) => ({ s })), duration).map((part) => part.length);
+  assert.deepEqual(lengths([60, 0, 20], 100), [20, 40, 40]); // unsorted
+  assert.deepEqual(lengths([0, 30, 30], 90), [30, 0, 60]); // equal starts
+  assert.deepEqual(lengths([10], 100), [90]); // one topic
+  assert.deepEqual(lengths([10]), [1]);
+  assert.deepEqual(lengths([0, 10, 40]), [10, 30, 20]); // no duration: the average of the others
+  assert.deepEqual(lengths([0, 50, 120], 100), [50, 50, 0]); // a start after the end
+  assert.deepEqual(spans([], 100), []); // no topics: no strip
 });

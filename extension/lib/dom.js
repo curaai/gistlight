@@ -19,6 +19,7 @@ export const fill = (node, ...children) => node.replaceChildren(...solid(childre
 
 const ICONS = {
   plus: 'M12 5v14M5 12h14',
+  minus: 'M5 12h14',
   search: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14M16 16l5 5',
   note: 'M5 4h14v11l-5 5H5zM14 20v-5h5',
   folder: 'M3 6h6l2 2h10v11H3z',
@@ -36,6 +37,20 @@ const ICONS = {
   stop: 'M7 7h10v10H7z',
   back: 'M15 5l-7 7 7 7',
   coffee: 'M4 9h13v7a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4zM17 11h2a2 2 0 0 1 0 5h-2M8 3v3M13 3v3',
+  share: 'M18 2a3 3 0 1 0 0 6 3 3 0 0 0 0-6M6 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6M18 16a3 3 0 1 0 0 6 3 3 0 0 0 0-6M8.6 13.5l6.8 4M15.4 6.5l-6.8 4',
+  sun: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M19.1 4.9l-1.4 1.4M6.3 17.7l-1.4 1.4',
+  moon: 'M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z',
+  up: 'M6 15l6-6 6 6',
+  down: 'M6 9l6 6 6-6',
+  sidebar: 'M3 5h18v14H3zM9 5v14',
+  chat: 'M4 5h16v11H9l-5 4z',
+  doc: 'M5 3h10l4 4v14H5zM8 9h5M8 13h8M8 17h8',
+  more: 'M4 12a1 1 0 1 0 2 0 1 1 0 1 0-2 0M11 12a1 1 0 1 0 2 0 1 1 0 1 0-2 0M18 12a1 1 0 1 0 2 0 1 1 0 1 0-2 0',
+  expand: 'M7 9l5-5 5 5M7 15l5 5 5-5',
+  shrink: 'M7 4l5 5 5-5M7 20l5-5 5 5',
+  check: 'M5 12l5 5 9-10',
+  blank: '',
+  users: 'M9 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8M2 20c0-4 3-6 7-6s7 2 7 6M16 4a4 4 0 0 1 0 8M18 14c2.5.5 4 2.5 4 6',
 };
 export function icon(name) {
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -74,6 +89,51 @@ export function blocks(text, onRef) {
     } else if (line.trim()) out.push(h('p', {}, rich(line, onRef)));
   }
   return out;
+}
+
+/**
+ * A popup menu under `button`. Calling it again closes it. Outside clicks and Escape close it (popover),
+ * arrow keys, Home and End move between entries. `items` are {icon, label, run}; falsy ones are skipped.
+ */
+export function menu(button, items) {
+  // A click on the button light-dismisses the popover first, but the node is still here: do not reopen.
+  if (button.menuBox?.isConnected) return void button.menuBox.remove();
+  const box = h('div', { class: 'menu', role: 'menu', popover: 'auto' },
+    items.filter(Boolean).map((item) => h('button', { type: 'button', role: 'menuitem', tabindex: '-1', onclick: () => { close(); item.run(); } },
+      item.icon && icon(item.icon), h('span', {}, item.label))));
+  const close = () => {
+    box.remove();
+    button.setAttribute('aria-expanded', 'false');
+    button.focus();
+  };
+  box.addEventListener('toggle', (event) => {
+    if (event.newState !== 'closed') return;
+    box.remove();
+    button.setAttribute('aria-expanded', 'false');
+  });
+  box.addEventListener('keydown', (event) => {
+    const entries = [...box.children];
+    const at = entries.indexOf(document.activeElement);
+    const next = { ArrowDown: at + 1, ArrowUp: at - 1, Home: 0, End: -1 }[event.key];
+    if (event.key === 'Tab') return close();
+    if (next === undefined) return;
+    event.preventDefault();
+    entries.at(next % entries.length).focus();
+  });
+  button.menuBox = box;
+  button.setAttribute('aria-haspopup', 'menu');
+  button.setAttribute('aria-expanded', 'true');
+  // Inside a dialog the menu has to live in the dialog, or it could not be clicked.
+  (button.closest('dialog') ?? document.body).append(box);
+  box.showPopover();
+  // Below the button and right-aligned to it, above it when there is no room, never outside the window.
+  const at = button.getBoundingClientRect();
+  const { offsetWidth: width, offsetHeight: height } = box;
+  const top = at.bottom + 4 + height <= innerHeight ? at.bottom + 4 : Math.max(8, at.top - 4 - height);
+  box.style.left = Math.max(8, Math.min(at.right - width, innerWidth - width - 8)) + 'px';
+  box.style.top = top + 'px';
+  box.style.transformOrigin = top > at.top ? 'top right' : 'bottom right';
+  box.firstChild?.focus({ preventScroll: true });
 }
 
 let hide;
@@ -120,10 +180,10 @@ export function drawMap(root) {
   document.body.append(probe);
   // Resolve light-dark() to plain colors so the exported image keeps them.
   const resolve = (name) => ((probe.style.color = color(name)), getComputedStyle(probe).color);
-  const [ink, paper, line, accent, soft] = ['--ink', '--card', '--line', '--accent', '--soft'].map(resolve);
+  const [ink, paper, line, fillColor, onFill, tint] = ['--ink', '--page', '--edge', '--fill', '--on-fill', '--tint'].map(resolve);
   probe.remove();
 
-  const font = '13px system-ui, sans-serif';
+  const font = "13px 'Pretendard Variable', system-ui, sans-serif";
   const pen = document.createElement('canvas').getContext('2d');
   pen.font = font;
   const HEIGHT = 30;
@@ -157,14 +217,13 @@ export function drawMap(root) {
     const x2 = left[depth];
     const [y1, y2] = [parent.y, y].map((value) => value + 16 + HEIGHT / 2);
     const mid = (left[depth - 1] + columns[depth - 1] + x2) / 2;
-    svg.append(make('path', { d: `M${x1} ${y1}H${mid - 12}C${mid} ${y1} ${mid} ${y2} ${mid + 12} ${y2}H${x2}`, fill: 'none', stroke: line, 'stroke-width': 1.5 }));
+    svg.append(make('path', { d: `M${x1} ${y1}H${mid - 12}C${mid} ${y1} ${mid} ${y2} ${mid + 12} ${y2}H${x2}`, fill: 'none', stroke: line, 'stroke-width': 1, 'stroke-opacity': 0.6 }));
   }
   for (const { text, depth, y, width: w } of nodes) {
     const x = left[depth];
-    svg.append(
-      make('rect', { x, y: y + 16, width: w, height: HEIGHT, rx: 8, fill: depth === 0 ? accent : depth === 1 ? soft : paper, stroke: depth === 0 ? accent : line }),
-      make('text', { x: x + 12, y: y + 16 + 20, fill: depth === 0 ? paper : ink, style: `font:${font}` }, text),
-    );
+    // The root is filled and its branches are tinted; the leaves are only text.
+    if (depth < 2) svg.append(make('rect', { x, y: y + 16, width: w, height: HEIGHT, rx: 8, fill: depth ? tint : fillColor }));
+    svg.append(make('text', { x: x + 12, y: y + 16 + 20, textLength: w - 24, lengthAdjust: 'spacingAndGlyphs', fill: depth ? ink : onFill, style: `font:${font}` }, text));
   }
   return svg;
 }

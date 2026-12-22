@@ -1,0 +1,116 @@
+/* wiki chat, wiki document and channel pages; shared components are in base.css, the media row in shell.css */
+
+/* ---------- wiki chat ---------- */
+#main > .wikichat { grid-template-columns: minmax(0, 1fr); max-width: 720px; align-content: start; gap: 16px; }
+.wikichat > .row:first-child { flex-wrap: nowrap; }
+.wikichat .wiki-lead { font: var(--read); margin-top: -8px; }
+.wikichat .wiki-lead span { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.wikichat .log:empty { display: none; }
+.wikichat .dock { position: sticky; bottom: 0; z-index: 1; display: grid; gap: 8px; padding: 8px 0 12px; background: var(--page); }
+/* Nothing asked yet: the question field stands where the reading starts, above its suggestions. */
+.wikichat.blank .dock { position: static; order: -1; padding: 0; }
+.wikichat.blank .chat { gap: 12px; }
+.wikichat .log { gap: 24px; }
+.wikichat .message.assistant { width: 100%; max-width: 68ch; }
+/* A numbered list, one source a line; the numbers are the ones the citations show. */
+.wikichat .sources { justify-self: stretch; display: grid; gap: 4px; margin-top: 4px; padding-top: 12px; border-top: 1px solid var(--line); font: var(--small); }
+.wikichat .sources ul { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; counter-reset: source; }
+.wikichat .sources li { display: flex; gap: 8px; align-items: baseline; margin: 0; counter-increment: source; }
+.wikichat .sources li::before { content: counter(source); flex: none; min-width: 1.5ch; color: var(--muted); font-variant-numeric: tabular-nums; }
+.wikichat .sources a { display: inline; padding: 0; border-radius: 0; background: none; font: var(--small); text-decoration: none; }
+.wikichat .sources a:hover { text-decoration: underline; }
+.cite { padding: 0 2px; border-radius: 4px; color: var(--muted); font: 600 12px/1 var(--sans); font-variant-numeric: tabular-nums; text-decoration: none; vertical-align: 3px; }
+.cite:hover { background: var(--hover); color: var(--ink); }
+
+/* the suggested questions are rows like the past chats, so that they read as things to press */
+.wikichat .suggest { grid-template-columns: minmax(0, 1fr); }
+.wikichat .suggest button { justify-content: flex-start; gap: 12px; min-height: var(--control-big); border-radius: var(--radius-m); }
+.wikichat .suggest button + button { border-top: 1px solid var(--line); border-top-left-radius: 0; border-top-right-radius: 0; }
+.wikichat .suggest .icon { width: 16px; height: 16px; color: var(--muted); }
+
+.past { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin-top: 32px; }
+.past ul { display: grid; grid-template-columns: minmax(0, 1fr); }
+.past li + li { border-top: 1px solid var(--line); }
+.past a { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: var(--control-big); padding: 8px; margin: 0 -8px; border-radius: var(--radius-m); text-decoration: none; }
+.past a:hover { background: var(--soft); }
+.past a span { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.past small { flex: none; font-variant-numeric: tabular-nums; }
+
+/* ---------- wiki document ---------- */
+#main > .doc { grid-template-columns: minmax(0, 1fr); align-content: start; gap: 12px; max-width: 680px; }
+.doc-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px 8px; min-height: var(--control); }
+.doc-bar small { margin-right: auto; }
+.doc-text { white-space: pre-line; max-width: 68ch; }
+.doc-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 40px; align-items: start; }
+.doc-sections { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; }
+
+.toc { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; margin: 20px -8px 0; padding-inline: 8px; }
+.toc h2 { color: var(--muted); font: 650 13px/18px var(--sans); letter-spacing: 0; }
+.toc ol { display: grid; grid-template-columns: minmax(0, 1fr); margin: 0 -8px; padding: 0; list-style: none; }
+.toc button { width: 100%; overflow-wrap: anywhere; justify-content: flex-start; text-align: left; color: var(--ink); }
+
+.doc-section { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin-top: 32px; scroll-margin-top: 64px; }
+.doc-section > h2:focus-visible { outline-offset: 4px; }
+.doc-items { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; margin: 0 -8px; padding: 0; list-style: none; }
+.doc-point { display: block; overflow: hidden; text-overflow: ellipsis; }
+@media (min-width: 1100px) {
+  #main > .doc.with-toc { max-width: 920px; }
+  .with-toc .doc-body { grid-template-columns: minmax(0, 1fr) 200px; }
+  .with-toc > h1, .with-toc > .doc-text, .with-toc > .doc-field { margin-right: 240px; }
+  .with-toc .doc-sections { grid-area: 1 / 1; }
+  .with-toc .toc { grid-area: 1 / 2; position: sticky; top: 24px; margin-top: 32px; max-height: calc(100vh - 48px); overflow: auto; }
+}
+
+/* editing: each field takes the place and the type of the text it changes */
+.doc .doc-field { min-height: 0; margin-inline: -9px; padding: 0 8px; border-color: transparent; background: transparent; width: calc(100% + 18px); }
+.doc .doc-field:hover { border-color: var(--line); }
+.doc .doc-field:focus-visible { border-color: var(--accent); }
+.doc .note-title { height: 36px; font: 700 26px/34px var(--sans); letter-spacing: -0.02em; }
+.doc textarea.doc-field { field-sizing: content; color: var(--muted); font: var(--read); resize: none; }
+@media (min-width: 1100px) { .doc.with-toc > .doc-field { width: calc(100% - 222px); } }
+.doc-head { position: relative; display: flex; align-items: center; gap: 8px; }
+.doc-head .doc-field { flex: 1; min-width: 0; height: 36px; font: 700 18px/26px var(--sans); letter-spacing: -0.01em; }
+/* in the margin, so that the heading does not move */
+.handle { position: absolute; right: 100%; top: 6px; width: 16px; margin-right: 0; color: var(--muted); text-align: center; line-height: 24px; cursor: grab; user-select: none; }
+.doc-buttons { display: flex; justify-content: flex-end; flex: none; }
+.doc-buttons button:disabled { opacity: 0.3; background: none; }
+.editing .doc-items li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; border-radius: var(--radius-m); cursor: grab; }
+.editing > button { justify-self: start; margin-left: -8px; }
+.doc-sections > button { justify-self: start; margin-top: 32px; }
+.handle, .doc-buttons { opacity: 0; transition: opacity var(--fast) ease; }
+.doc-head:hover :is(.handle, .doc-buttons), .doc-head:focus-within :is(.handle, .doc-buttons), .doc-items li:hover .doc-buttons, .doc-items li:focus-within .doc-buttons { opacity: 1; }
+@media (hover: none) { .handle, .doc-buttons { opacity: 1; } }
+/* narrow: the buttons take their own line, and stay visible so that the line is not an unexplained gap */
+@media (max-width: 560px) {
+  .editing .doc-items li { grid-template-columns: minmax(0, 1fr); }
+  .editing .doc-items .doc-buttons { justify-content: flex-end; opacity: 1; }
+}
+
+/* ---------- channel, and "more from this channel" under an item ---------- */
+#main > .channel { max-width: 720px; align-content: start; gap: 0; }
+.channel-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.channel-head > div { display: grid; gap: 4px; min-width: 0; }
+.counts { font-variant-numeric: tabular-nums; }
+.counts:empty { display: none; }
+.channel > div:not(.channel-head) { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; min-width: 0; margin-top: 32px; }
+.channel > div:empty:not(.channel-head) { display: none; }
+.channel > div:not(.channel-head):not(:empty) ~ div { padding-top: 32px; border-top: 1px solid var(--line); }
+.channel .notice .row { justify-content: flex-start; }
+
+.video-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; margin: 0 -8px; }
+.video-card > button, .video-card .saved { flex: none; }
+div.video-card:hover { background: none; }
+.video-card .saved { display: inline-flex; align-items: center; gap: 4px; }
+.video-card .saved .icon { width: 16px; height: 16px; color: var(--ok); }
+.video-card .media-text small { white-space: normal; }
+@media (max-width: 480px) {
+  .video-card { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; align-items: start; }
+  .video-card > :is(button, .saved) { grid-column: 2; justify-self: start; }
+}
+
+.more { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin-top: 32px; padding-top: 24px; border-top: 1px solid var(--line); }
+
+@media (max-width: 480px) {
+  .wikichat h1, .doc h1, .channel h1 { font-size: 22px; line-height: 30px; }
+  .doc .note-title { font-size: 22px; }
+}

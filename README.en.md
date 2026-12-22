@@ -6,11 +6,11 @@
 
 **A Chrome extension that summarizes and organizes YouTube videos, PDFs and web pages with your own LLM**
 
-[![License: MIT](https://img.shields.io/badge/license-MIT-0b6b57)](LICENSE)
-![Manifest V3](https://img.shields.io/badge/manifest-V3-0b6b57)
-![Chrome 133+](https://img.shields.io/badge/chrome-133%2B-0b6b57)
-![No build step](https://img.shields.io/badge/build-none-0b6b57)
-[![Buy Me a Coffee](https://img.shields.io/badge/Buy_Me_a_Coffee-ffdd00?logo=buymeacoffee&logoColor=000)](https://buymeacoffee.com/curaai)
+[![License: MIT](https://img.shields.io/badge/license-MIT-18181b)](LICENSE)
+![Manifest V3](https://img.shields.io/badge/manifest-V3-18181b)
+![Chrome 133+](https://img.shields.io/badge/chrome-133%2B-18181b)
+![No build step](https://img.shields.io/badge/build-none-18181b)
+[![Buy Me a Coffee](https://img.shields.io/badge/Buy_Me_a_Coffee-ffc53d?logo=buymeacoffee&logoColor=000)](https://buymeacoffee.com/curaai)
 
 [한국어](README.md) · English
 
@@ -31,9 +31,15 @@ Connect the **ChatGPT plan** you already have, or an API from Claude, OpenAI, Ge
 | --- | --- |
 | **Key points and timeline** | Three key points, then the video by topic. Click a time to jump there. |
 | **Article** | The video as something to read, with highlights and the times they come from. |
+| **Thumbnail preview** | Point at a thumbnail in a YouTube list and click **Summary** to read the key points and the article in a popup, without opening the video. |
+| **Time strip** | The whole video as a bar, divided by topic length. It marks the topic playing now; click a topic to go there. |
 | **Script** | Scrolls with playback. Translate it, copy it, or download it as `.srt`. |
 | **Map** | The content as one diagram. Zoom, or save it as a PNG. |
 | **AI chat** | Pick a suggested question or ask your own. Answers cite times or pages. |
+| **Wiki chat** | Ask about everything you saved. Answers carry the numbers of the sources they used. |
+| **Wiki documents** | Arrange summaries and notes into sections of one document. |
+| **Channels** | A channel's newest videos next to the summaries you saved. |
+| **Share and sync** | Share as text or as an HTML file. Pick a folder in a cloud drive to keep your computers in step. |
 | **AGENTS.md** | Describe the tone, length and focus you want. It applies to every summary, chat and translation. |
 | **PDFs and web pages** | Page-by-page PDF summaries, and the page you are reading from the side panel. |
 | **Notes** | Autosaved notes linked to summaries and URLs. |
@@ -43,6 +49,14 @@ Connect the **ChatGPT plan** you already have, or an API from Claude, OpenAI, Ge
 Summaries in Korean, English, Japanese, Chinese, Spanish, French and German. Interface in Korean and English, light and dark.
 
 <table>
+  <tr>
+    <td><img src="docs/images/thumb.jpg" alt="Summary button on a thumbnail"></td>
+    <td><img src="docs/images/popup.jpg" alt="Article in a popup"></td>
+  </tr>
+  <tr>
+    <td align="center">Thumbnail button</td>
+    <td align="center">Article popup</td>
+  </tr>
   <tr>
     <td><img src="docs/images/timeline.jpg" alt="Timeline"></td>
     <td><img src="docs/images/article-dark.jpg" alt="Article in the dark theme"></td>
@@ -131,8 +145,10 @@ Whatever you write in **Settings → Instructions (AGENTS.md)** goes along with 
 
 ## Use
 
-- **YouTube**: open a video and click **Summarize** in the panel on the right.
+- **YouTube**: open a video and click **Summarize video** in the panel on the right.
+- **YouTube lists**: point at a thumbnail and click **Summary**. If the video has no summary yet, this writes one with the LLM you connected. Turn the button off in **Settings → Buttons on pages**.
 - **Web pages and online PDFs**: click the toolbar icon on the page, then **Summarize page**.
+- **Quick menu**: when turned on in Settings, a small menu beside every web page writes a note or saves the page.
 - **Local PDFs**: drop the file onto the side panel or the tab view.
 
 | Shortcut | Action |
@@ -148,26 +164,27 @@ Shortcuts work while the LiveWiki Alter view has focus.
 - There is no server behind this project and no usage tracking.
 - When you summarize, chat or translate, the source text goes straight to **the LLM service you chose**.
 - Summaries, notes and PDFs stay in this browser. Removing the extension removes them, so export a backup from **Settings → Backup**. Backups leave out API keys, your ChatGPT account and PDF files.
+- With sync on, your items are also saved in the folder you picked. Uploading that folder is up to your drive app. API keys, settings, your ChatGPT account and AGENTS.md never go there.
 - Your API key is stored unencrypted in the extension's storage. Web pages cannot read it, but do not save one on a shared computer.
 - Tokens for a ChatGPT plan stay in memory. Only your email address and the app's registration ID are saved, for the next sign-in.
 
 | Permission | Used for |
 | --- | --- |
-| Access to `youtube.com` | Showing the panel and reading captions |
+| Access to `youtube.com` | Showing the panel and the thumbnail button, reading captions and channel videos |
 | `storage`, `unlimitedStorage` | Saving summaries, notes and PDFs |
 | `sidePanel` | The side panel |
 | `activeTab`, `scripting` | Reading the current page, only after you click the toolbar icon |
 | `declarativeNetRequestWithHostAccess` | Adjusting headers so YouTube and local LLMs accept requests from the extension |
-| Other sites (optional) | Asked per address, when you use an LLM or PDF at that address. A ChatGPT plan needs `auth.openai.com`, `api.openai.com` and `127.0.0.1`, where the sign-in result arrives |
+| Other sites (optional) | Asked per address, when you use an LLM or PDF at that address. A ChatGPT plan needs `auth.openai.com`, `api.openai.com` and `127.0.0.1`, where the sign-in result arrives. Access to all sites is asked only when you turn on the quick menu, and given back when you turn it off |
 
 ## Differences from LiveWiki
 
-Features that need a server are replaced or left out.
+Features that need a server are replaced or left out. The full list is in the [comparison (Korean)](docs/livewiki-parity.md).
 
-- **Share links**: copy, or export as `.md`.
-- **Recommended videos and channel pages**: none. You can search your own items by channel name.
-- **Sync between devices**: none. Export and import a backup file.
-- **Floating quick menu**: replaced by the toolbar icon and side panel.
+- **Share links**: copy the text, or save an HTML file and send it.
+- **Sync between devices**: a folder you pick, instead of an account.
+- **Wiki documents**: for one person. Several people cannot edit the same document.
+- **Trending videos and recommended channels**: none. They need the records of many users.
 
 ## Known limits
 
@@ -196,6 +213,6 @@ If this project helps you, you can [buy me a coffee](https://buymeacoffee.com/cu
 
 [MIT](LICENSE)
 
-The bundled [PDF.js](https://github.com/mozilla/pdf.js) is under the [Apache License 2.0](extension/vendor/pdfjs/LICENSE), and its character maps (cmaps) are under [Adobe's license](extension/vendor/pdfjs/cmaps/LICENSE).
+The bundled typeface [Pretendard](https://github.com/orioncactus/pretendard) is under the [SIL Open Font License 1.1](extension/fonts/LICENSE). [PDF.js](https://github.com/mozilla/pdf.js) is under the [Apache License 2.0](extension/vendor/pdfjs/LICENSE), and its character maps (cmaps) are under [Adobe's license](extension/vendor/pdfjs/cmaps/LICENSE).
 
 An independent project, not affiliated with LiveWiki, SNOW, YouTube or Google. The video in the screenshots is NASA Goddard's [Everything You Need To Know About NASA's Roman Space Telescope](https://www.youtube.com/watch?v=CDwemQH2zDU); the summary was written by Claude Haiku.
