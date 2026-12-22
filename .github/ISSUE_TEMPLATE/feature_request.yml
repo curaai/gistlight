@@ -1,0 +1,16 @@
+name: 기능 제안 / Feature request
+description: 필요한 기능을 제안해 주세요. / Suggest something new.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: 어떤 점이 불편한가요? / What problem would this solve?
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: 어떻게 되면 좋을까요? / What would you like to happen?
+    validations:
+      required: true

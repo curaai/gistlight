@@ -1,0 +1,54 @@
+name: 버그 신고 / Bug report
+description: 동작하지 않는 것을 알려 주세요. / Something does not work.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        API 키나 개인 문서 내용은 적지 마세요. 보안 문제는 이슈 대신 [SECURITY.md](../blob/main/SECURITY.md)를 따라 주세요.
+        Do not include API keys or private documents. For security problems, follow [SECURITY.md](../blob/main/SECURITY.md) instead.
+  - type: textarea
+    id: what
+    attributes:
+      label: 무엇이 잘못됐나요? / What went wrong?
+      description: 화면에 나온 오류 메시지를 그대로 붙여 주세요. / Paste the error message exactly as shown.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 다시 일어나게 하는 순서 / Steps to reproduce
+      placeholder: |
+        1.
+        2.
+        3.
+    validations:
+      required: true
+  - type: dropdown
+    id: source
+    attributes:
+      label: 무엇을 요약했나요? / Source type
+      options:
+        - 유튜브 / YouTube
+        - PDF
+        - 웹페이지 / Web page
+        - 해당 없음 / Not applicable
+    validations:
+      required: true
+  - type: input
+    id: link
+    attributes:
+      label: 영상이나 페이지 주소 / Video or page URL
+      description: 공개된 주소만 적어 주세요. / Public addresses only.
+  - type: input
+    id: llm
+    attributes:
+      label: LLM 서비스와 모델 / LLM service and model
+      placeholder: Ollama, qwen3:14b
+  - type: input
+    id: version
+    attributes:
+      label: 확장 프로그램, 브라우저, 운영체제 버전 / Extension, browser and OS versions
+      placeholder: 0.1.0, Chrome 143, Windows 11
+    validations:
+      required: true

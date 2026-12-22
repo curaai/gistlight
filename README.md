@@ -10,6 +10,7 @@
 ![Manifest V3](https://img.shields.io/badge/manifest-V3-0b6b57)
 ![Chrome 133+](https://img.shields.io/badge/chrome-133%2B-0b6b57)
 ![No build step](https://img.shields.io/badge/build-none-0b6b57)
+[![Buy Me a Coffee](https://img.shields.io/badge/Buy_Me_a_Coffee-ffdd00?logo=buymeacoffee&logoColor=000)](https://buymeacoffee.com/curaai)
 
 한국어 · [English](README.en.md)
 
@@ -33,6 +34,7 @@ Claude, OpenAI, Gemini, OpenRouter, Ollama 중 쓰고 싶은 LLM을 연결하면
 | **스크립트** | 재생 위치를 따라 스크롤합니다. 번역, 복사, `.srt` 다운로드를 할 수 있습니다. |
 | **구조도** | 내용을 한 장의 그림으로 정리합니다. 확대하거나 PNG로 저장할 수 있습니다. |
 | **AI 채팅** | 추천 질문을 고르거나 직접 물어봅니다. 답에는 시각이나 쪽 번호가 붙습니다. |
+| **AGENTS.md** | 말투, 분량, 강조할 내용을 적어 두면 요약, 채팅, 번역에 모두 적용됩니다. |
 | **PDF와 웹페이지** | PDF를 쪽별로 요약합니다. 지금 보는 글도 사이드 패널에서 바로 요약합니다. |
 | **노트** | 요약과 링크를 연결한 노트를 씁니다. 자동으로 저장됩니다. |
 | **워크스페이스** | 폴더, 보관함, 유형 필터, 정렬, 여러 항목 이동과 실행 취소를 지원합니다. |
@@ -88,6 +90,33 @@ API 사용료는 고른 서비스에서 청구합니다.
 > Ollama는 VRAM이 24GiB보다 적으면 컨텍스트를 4k 토큰으로 잡습니다. 긴 영상은 앞부분만 읽힐 수 있습니다.
 > Ollama 앱 설정에서 컨텍스트 길이를 늘리거나 `OLLAMA_CONTEXT_LENGTH=64000`으로 서버를 시작하세요.
 
+## 내 지침 (AGENTS.md)
+
+**설정 → 내 지침 (AGENTS.md)** 에 원하는 방식을 적으면 LLM에 보내는 모든 요청에 함께 들어갑니다.
+
+```markdown
+# 공통
+- 존댓말로 쓴다.
+
+# 요약
+- 핵심 요약은 5개로 쓴다.
+- 광고와 구독 요청은 뺀다.
+
+# 채팅
+- 결론부터 세 문장 안에 답한다.
+```
+
+- **예시 넣기**로 시작해 고쳐 쓰거나, 가지고 있는 `.md` 파일을 가져올 수 있습니다.
+- `# 요약`, `# 채팅`, `# 번역`처럼 제목을 달면 그 작업에만 적용됩니다.
+- 제목과 시각 표시 같은 화면 형식은 지침으로 바뀌지 않습니다. 지침을 얼마나 잘 따르는지는 모델마다 다릅니다.
+- 이미 만든 요약은 **다시 요약하기**를 눌러야 바뀝니다.
+
+<details>
+<summary>편집 화면 보기</summary>
+<br>
+<img src="docs/images/agents.jpg" alt="AGENTS.md 편집 화면">
+</details>
+
 ## 사용법
 
 - **유튜브**: 영상을 열면 오른쪽에 패널이 나타납니다. **요약하기**를 누릅니다.
@@ -134,7 +163,9 @@ API 사용료는 고른 서비스에서 청구합니다.
 - 자막은 유튜브의 비공식 경로로 읽습니다. 유튜브가 바꾸면 고칠 때까지 멈출 수 있고, 짧은 시간에 많이 요청하면 유튜브가 잠시 막을 수 있습니다.
 - 초기 버전입니다. LLM 연결은 모의 서버로 시험했습니다. 실제 서비스에서 문제가 생기면 서비스와 모델 이름을 적어 이슈로 알려 주세요.
 
-## 개발
+## 기여와 개발
+
+이슈와 PR을 환영합니다. 시작하기 전에 [기여 안내](CONTRIBUTING.md)와 [행동 강령](CODE_OF_CONDUCT.md)을 읽어 주세요. 보안 문제는 [보안 정책](SECURITY.md)에 따라 비공개로 알려 주세요. 바뀐 내용은 [CHANGELOG](CHANGELOG.md)에 있습니다.
 
 의존성 설치도 빌드도 없습니다. 코드를 고친 뒤 `chrome://extensions`에서 새로고침 버튼을 누릅니다.
 
@@ -152,7 +183,11 @@ extension/
 └─ vendor/pdfjs/         PDF.js
 ```
 
-같은 `app.html`을 유튜브 패널, 사이드 패널, 탭에서 함께 씁니다. 새 LLM 서비스가 OpenAI 호환 API를 지원하면 [`lib/llm.js`](extension/lib/llm.js)의 `PROVIDERS`에 한 줄을 더하면 됩니다. 이슈와 PR을 환영합니다.
+같은 `app.html`을 유튜브 패널, 사이드 패널, 탭에서 함께 씁니다. 새 LLM 서비스가 OpenAI 호환 API를 지원하면 [`lib/llm.js`](extension/lib/llm.js)의 `PROVIDERS`에 한 줄을 더하면 됩니다.
+
+## 후원
+
+이 프로젝트가 도움이 됐다면 [커피 한 잔](https://buymeacoffee.com/curaai)으로 응원해 주세요. 모든 기능은 후원과 관계없이 무료입니다.
 
 ## 라이선스
 

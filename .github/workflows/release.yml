@@ -1,0 +1,29 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: node --test
+      - name: Check that the tag matches the manifest
+        run: test "$GITHUB_REF_NAME" = "v$(jq -r .version extension/manifest.json)"
+      - name: Package the extension
+        run: |
+          cp LICENSE extension/
+          cd extension
+          zip -qr "../livewiki-alter-$GITHUB_REF_NAME.zip" .
+      - name: Publish the release
+        run: gh release create "$GITHUB_REF_NAME" "livewiki-alter-$GITHUB_REF_NAME.zip" --verify-tag --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}

@@ -10,6 +10,7 @@
 ![Manifest V3](https://img.shields.io/badge/manifest-V3-0b6b57)
 ![Chrome 133+](https://img.shields.io/badge/chrome-133%2B-0b6b57)
 ![No build step](https://img.shields.io/badge/build-none-0b6b57)
+[![Buy Me a Coffee](https://img.shields.io/badge/Buy_Me_a_Coffee-ffdd00?logo=buymeacoffee&logoColor=000)](https://buymeacoffee.com/curaai)
 
 [한국어](README.md) · English
 
@@ -33,6 +34,7 @@ Connect the LLM you want: Claude, OpenAI, Gemini, OpenRouter or Ollama.
 | **Script** | Scrolls with playback. Translate it, copy it, or download it as `.srt`. |
 | **Map** | The content as one diagram. Zoom, or save it as a PNG. |
 | **AI chat** | Pick a suggested question or ask your own. Answers cite times or pages. |
+| **AGENTS.md** | Describe the tone, length and focus you want. It applies to every summary, chat and translation. |
 | **PDFs and web pages** | Page-by-page PDF summaries, and the page you are reading from the side panel. |
 | **Notes** | Autosaved notes linked to summaries and URLs. |
 | **Workspace** | Folders, archive, type filter, sorting, bulk move and undo. |
@@ -82,6 +84,27 @@ The service you choose bills you for API use.
 > With less than 24 GiB of VRAM, Ollama defaults to a 4k-token context, so it may read only part of a long video.
 > Raise the context length in the Ollama app's settings, or start the server with `OLLAMA_CONTEXT_LENGTH=64000`.
 
+## Your instructions (AGENTS.md)
+
+Whatever you write in **Settings → Instructions (AGENTS.md)** goes along with every request to the LLM.
+
+```markdown
+# General
+- Explain technical terms in plain words.
+
+# Summaries
+- Write 5 key points.
+- Leave out ads and requests to subscribe.
+
+# Chat
+- Start with the answer and stay within three sentences.
+```
+
+- Start from **Use the example**, or import a `.md` file you already have.
+- Rules under a heading such as `# Summaries`, `# Chat` or `# Translation` apply only to that task.
+- Instructions do not change the screen format, such as headings and time markers. How closely they are followed depends on the model.
+- To update an existing summary, click **Summarize again**.
+
 ## Use
 
 - **YouTube**: open a video and click **Summarize** in the panel on the right.
@@ -128,7 +151,9 @@ Features that need a server are replaced or left out.
 - Captions come from an unofficial YouTube endpoint. A change on YouTube's side can break it until it is fixed, and many requests in a short time can get you limited for a while.
 - This is an early version. LLM connections were tested against a mock server. If a real service fails, please open an issue with the service and model name.
 
-## Develop
+## Contribute and develop
+
+Issues and pull requests are welcome. Please read the [contributing guide](CONTRIBUTING.md#contributing) and the [code of conduct](CODE_OF_CONDUCT.md) first. Report security problems privately, as described in the [security policy](SECURITY.md). Changes are listed in the [changelog](CHANGELOG.md).
 
 No dependencies and no build. Edit the code, then click the reload button in `chrome://extensions`.
 
@@ -136,7 +161,11 @@ No dependencies and no build. Edit the code, then click the reload button in `ch
 node --test   # Node.js 22 or later
 ```
 
-The YouTube panel, the side panel and the tab view all run the same `app.html`. If a new LLM service has an OpenAI-compatible API, add one line to `PROVIDERS` in [`lib/llm.js`](extension/lib/llm.js). Issues and pull requests are welcome.
+The YouTube panel, the side panel and the tab view all run the same `app.html`. If a new LLM service has an OpenAI-compatible API, add one line to `PROVIDERS` in [`lib/llm.js`](extension/lib/llm.js).
+
+## Support
+
+If this project helps you, you can [buy me a coffee](https://buymeacoffee.com/curaai). Every feature is free either way.
 
 ## License
 
