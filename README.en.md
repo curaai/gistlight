@@ -1,8 +1,8 @@
 <div align="center">
 
-<img src="docs/icon.svg" width="88" alt="LiveWiki Alter icon">
+<img src="docs/icon.svg" width="88" alt="Gistlight icon">
 
-# LiveWiki Alter
+# Gistlight
 
 **A Chrome extension that summarizes and organizes YouTube videos, PDFs and web pages with your own LLM**
 
@@ -79,7 +79,7 @@ The panel also appears in YouTube tabs that were already open. If you turn the e
 
 ## Connect an LLM
 
-Click the LiveWiki Alter toolbar icon to open the side panel, then choose a service in **Settings**.
+Click the Gistlight toolbar icon to open the side panel, then choose a service in **Settings**.
 
 | What you have | Service to choose |
 | --- | --- |
@@ -157,7 +157,7 @@ Whatever you write in **Settings → Instructions (AGENTS.md)** goes along with 
 | <kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>K</kbd> | Search |
 | <kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>I</kbd> | New note |
 
-Shortcuts work while the LiveWiki Alter view has focus.
+Shortcuts work while the Gistlight view has focus.
 
 ## Privacy
 

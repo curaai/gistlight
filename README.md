@@ -1,8 +1,8 @@
 <div align="center">
 
-<img src="docs/icon.svg" width="88" alt="LiveWiki Alter 아이콘">
+<img src="docs/icon.svg" width="88" alt="Gistlight 아이콘">
 
-# LiveWiki Alter
+# Gistlight
 
 **유튜브 영상, PDF, 웹페이지를 내 LLM으로 요약하고 정리하는 크롬 확장 프로그램**
 
@@ -85,7 +85,7 @@ LiveWiki에서 쓰던 기능을 서버 없이 브라우저 안에서 씁니다. 
 
 ## LLM 연결
 
-툴바의 LiveWiki Alter 아이콘을 눌러 사이드 패널을 열고 **설정**에서 서비스를 고릅니다.
+툴바의 Gistlight 아이콘을 눌러 사이드 패널을 열고 **설정**에서 서비스를 고릅니다.
 
 | 갖고 있는 것 | 고를 서비스 |
 | --- | --- |
@@ -169,7 +169,7 @@ API 사용료는 고른 서비스에서 청구합니다.
 | <kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>K</kbd> | 검색 |
 | <kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>I</kbd> | 새 노트 |
 
-단축키는 LiveWiki Alter 화면이 선택된 상태에서 동작합니다.
+단축키는 Gistlight 화면이 선택된 상태에서 동작합니다.
 
 ## 개인정보
 

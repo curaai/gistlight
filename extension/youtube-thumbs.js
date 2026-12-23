@@ -16,7 +16,7 @@
   let title = ''; // what its card calls it, shown until the summary knows better
 
   // As in youtube-panel.js: a new copy of this script, or the end of the extension, makes this one leave.
-  const TAKEOVER = 'livewiki-alter:thumbs';
+  const TAKEOVER = 'gistlight:thumbs';
   document.dispatchEvent(new Event(TAKEOVER));
   const stop = new AbortController();
   const { signal } = stop;
@@ -41,7 +41,7 @@
     return node;
   }
 
-  const host = make('div', { 'data-livewiki-thumbs': '' });
+  const host = make('div', { 'data-gistlight-thumbs': '' });
   host.style.cssText = 'all:initial;position:fixed;top:0;left:0;z-index:2019'; // just under YouTube's top bar
   const root = host.attachShadow({ mode: 'closed' }); // page scripts must not reach the button
 

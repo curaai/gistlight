@@ -44,7 +44,7 @@ const { syncFolder, cleanItem } = await import('../extension/lib/sync.js');
 
 const tick = () => new Promise((done) => setTimeout(done, 3));
 const json = (dir, name) => JSON.parse(dir.files.get(name));
-const file = (item, text) => JSON.stringify({ app: 'livewiki-alter', item, text });
+const file = (item, text) => JSON.stringify({ app: 'gistlight', item, text });
 
 function setup() {
   const [a, b] = [use(newDevice()), use(newDevice())];
@@ -121,7 +121,7 @@ test('damaged and foreign files are reported and left alone', async () => {
   const later = Date.now() + 1000;
   const item = { id: 'x', type: 'note', title: 't', updated: later, links: [], body: '' };
   const bad = {
-    [mine.id + '.json']: '{"app":"livewiki-alter","item":{', // half written
+    [mine.id + '.json']: '{"app":"gistlight","item":{', // half written
     'wrongid.json': file({ ...item, id: 'other' }),
     'unknown.json': file({ ...item, id: 'unknown', type: 'settings' }),
     'field.json': file({ ...item, id: 'field', body: { toString: 1 } }),
@@ -177,4 +177,20 @@ test('old items count as changed when they were updated', async () => {
   dir.files.set('old.json', file({ ...device.data['item:old'], title: 'newer', changed: 6 }));
   await sync(a, dir);
   assert.equal((await store.getItem('old')).title, 'newer');
+});
+
+test('a backup made before the rename is still imported', async () => {
+  use(newDevice());
+  const note = { id: 'old', type: 'note', title: 'old', body: '', links: [], folder: null, updated: 5, created: 5 };
+  assert.equal(await store.importBackup(JSON.stringify({ app: 'livewiki-alter', version: 1, data: { 'item:old': note } })), 1);
+  assert.equal(JSON.parse(await store.exportBackup()).app, 'gistlight');
+});
+
+test('a sync folder written before the rename is still read', async () => {
+  const { a, dir } = setup();
+  use(a);
+  const note = { id: 'old', type: 'note', title: 'old', body: '', links: [], folder: null, updated: 5, created: 5 };
+  dir.files.set('old.json', JSON.stringify({ app: 'livewiki-alter', item: note }));
+  assert.deepEqual(await sync(a, dir), []);
+  assert.equal((await store.getItem('old')).title, 'old');
 });

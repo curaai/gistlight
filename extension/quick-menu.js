@@ -2,7 +2,7 @@
 (() => {
   // A new copy takes over from an older one: after an update of the extension, or when injected twice.
   // A DOM event, because the older copy's chrome.runtime may be dead. A page that fakes it only loses the menu.
-  const TAKEOVER = 'livewiki-alter:quick';
+  const TAKEOVER = 'gistlight:quick';
   document.dispatchEvent(new Event(TAKEOVER));
   const stop = new AbortController();
   const { signal } = stop;
@@ -41,7 +41,7 @@
   }
   const button = (ko, en, onclick, props) => say(h('button', { type: 'button', onclick, ...props }), ko, en);
 
-  const host = h('div', { 'data-livewiki-quick': '' });
+  const host = h('div', { 'data-gistlight-quick': '' });
   host.style.cssText = 'all:initial;color-scheme:light dark;position:fixed;z-index:2147483647;top:0;left:0;display:none';
   const root = host.attachShadow({ mode: 'closed' });
 
@@ -101,8 +101,8 @@
   }
 
   const main = h('button', { type: 'button', class: 'main', 'aria-expanded': 'false' }, svg);
-  say(main, 'LiveWiki Alter 퀵메뉴', 'LiveWiki Alter quick menu', 'aria-label');
-  say(main, 'LiveWiki Alter 퀵메뉴', 'LiveWiki Alter quick menu', 'title');
+  say(main, 'Gistlight 퀵메뉴', 'Gistlight quick menu', 'aria-label');
+  say(main, 'Gistlight 퀵메뉴', 'Gistlight quick menu', 'title');
   const menu = h('div', { class: 'menu', hidden: '' },
     button('새 노트', 'New note', () => openNote()),
     button('이 페이지 저장', 'Save this page', () => save()),
@@ -149,7 +149,7 @@
     card?.remove();
     unsaved = () => false;
     card = h('div', { class: 'card', role: 'dialog' }, ...children);
-    say(card, 'LiveWiki Alter', 'LiveWiki Alter', 'aria-label');
+    say(card, 'Gistlight', 'Gistlight', 'aria-label');
     root.append(card);
   }
 
@@ -179,7 +179,7 @@
   const closeButton = () => button('닫기', 'Close', () => close());
 
   const PROBLEMS = {
-    pdf: ['PDF 페이지는 여기서 저장할 수 없습니다. 툴바의 LiveWiki Alter 아이콘을 눌러 사이드 패널에서 요약하세요.', 'A PDF page cannot be saved here. Click the LiveWiki Alter toolbar icon and summarize it in the side panel.'],
+    pdf: ['PDF 페이지는 여기서 저장할 수 없습니다. 툴바의 Gistlight 아이콘을 눌러 사이드 패널에서 요약하세요.', 'A PDF page cannot be saved here. Click the Gistlight toolbar icon and summarize it in the side panel.'],
     empty: ['이 페이지에서 글을 찾지 못했습니다.', 'No text found on this page.'],
     failed: ['저장하지 못했습니다. 페이지를 새로고침한 뒤 다시 시도하세요.', 'Could not save. Reload the page and try again.'],
   };

@@ -113,16 +113,20 @@ export async function getFile(id) {
   return file && new Blob([file], { type: 'application/pdf' });
 }
 
+// What a backup or a file in the sync folder says made it. New ones say the first name. The second is the
+// name before the rename: what was saved under it stays readable.
+export const APPS = ['gistlight', 'livewiki-alter'];
+
 /** Everything except settings, which hold API keys, and the ChatGPT account. PDF files are left out too. */
 export async function exportBackup() {
   const { settings: _, chatgpt: __, ...data } = await db.get(null);
   for (const key of Object.keys(data)) if (key.startsWith('gone:')) delete data[key];
-  return JSON.stringify({ app: 'livewiki-alter', version: 1, data });
+  return JSON.stringify({ app: APPS[0], version: 1, data });
 }
 
 export async function importBackup(json) {
   const backup = JSON.parse(json);
-  if (backup.app !== 'livewiki-alter') throw new Error('Not a LiveWiki Alter backup');
+  if (!APPS.includes(backup.app)) throw new Error('Not a Gistlight backup');
   const entries = Object.entries(backup.data).filter(([key]) => /^(item|text):/.test(key));
   // An import is a write: it wins over deletions and older copies in the sync folder.
   const now = Date.now();

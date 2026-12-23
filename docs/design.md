@@ -1,6 +1,6 @@
 # Design
 
-The rules every screen of LiveWiki Alter follows. Change this file first, then the code.
+The rules every screen of Gistlight follows. Change this file first, then the code.
 
 ## Idea
 

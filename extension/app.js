@@ -87,7 +87,7 @@ async function drawNav() {
   ]), { class: 'icon-button nav-more' });
   fill(nav,
     h('div', { class: 'nav-top' },
-      h('a', { class: 'brand', href: '#/', title: 'LiveWiki Alter' }, h('img', { src: 'icons/48.png', alt: '' }), h('span', {}, 'LiveWiki Alter')),
+      h('a', { class: 'brand', href: '#/', title: 'Gistlight' }, h('img', { src: 'icons/48.png', alt: '' }), h('span', {}, 'Gistlight')),
       iconButton('sidebar', folded ? t('사이드바 펼치기', 'Expand sidebar') : t('사이드바 접기', 'Fold sidebar'), () => store.saveSettings({ navFolded: !folded }), { class: 'icon-button fold', 'aria-expanded': String(!folded) })),
     h('div', { class: 'nav-main' },
       button('plus', t('새 요약', 'New summary'), () => go('#/'), { key: 'J', on: page === '' }),
@@ -230,7 +230,7 @@ async function libraryView(place = 'all') {
             h('td', {}, details(item)),
             h('td', {}, date(item[library.sort === 'created' ? 'created' : 'updated'])))))));
 }
-const DRAG = 'application/x-livewiki-items';
+const DRAG = 'application/x-gistlight-items';
 const count = (all, folder) => all.filter((item) => item.folder === folder.id && !item.archived).length;
 
 async function editFolder(folder, parent = null) {
@@ -605,7 +605,7 @@ async function settingsView() {
     section(t('이번 달 사용량', 'This month'), null, await usage()),
     section(t('백업', 'Backup'), t('모든 자료는 이 브라우저에만 있습니다. 백업에는 요약, 스크립트, 노트, 폴더, AGENTS.md가 들어가고 API 키와 PDF 원본은 빠집니다.', 'Everything lives in this browser only. A backup has summaries, scripts, notes, folders and AGENTS.md, but not API keys or original PDFs.'),
       h('div', { class: 'row' },
-        h('button', { type: 'button', onclick: async () => download(`livewiki-alter-${new Date().toISOString().slice(0, 10)}.json`, await store.exportBackup(), 'application/json') }, icon('download'), t('내보내기', 'Export')),
+        h('button', { type: 'button', onclick: async () => download(`gistlight-${new Date().toISOString().slice(0, 10)}.json`, await store.exportBackup(), 'application/json') }, icon('download'), t('내보내기', 'Export')),
         h('button', { type: 'button', onclick: () => restore.click() }, t('가져오기', 'Import')), restore)),
     REPO && h('p', {}, out(REPO + '/issues', t('의견 보내기', 'Send feedback'))));
 }

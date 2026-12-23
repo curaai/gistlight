@@ -113,7 +113,7 @@ export async function openShare(ids) {
       h('div', { class: 'share-actions' },
         button('copy', t('글로 복사', 'Copy as text'), () => copy(markdown(page()) + '\n', t('Markdown 글로 복사했습니다.', 'Copied as Markdown.'))),
         button('download', t('웹 페이지로 저장', 'Save as web page'), async () => {
-          download((full.title || 'livewiki').slice(0, 80) + '.html', html(page()), 'text/html');
+          download((full.title || 'gistlight').slice(0, 80) + '.html', html(page()), 'text/html');
           say(t('HTML 파일을 저장했습니다.', 'HTML file saved.'));
         }),
         VIEWER && button('share', t('링크 복사', 'Copy link'), link)),

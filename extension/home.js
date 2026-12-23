@@ -41,7 +41,7 @@ async function currentTabCard(app) {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   const url = tab?.url;
   if (!/^https?:|^file:/.test(url ?? ''))
-    return h('div', { class: 'notice' }, h('p', {}, t('지금 보는 페이지를 읽으려면 툴바의 LiveWiki Alter 아이콘을 누르세요.', 'Click the LiveWiki Alter toolbar icon to read the current page.')));
+    return h('div', { class: 'notice' }, h('p', {}, t('지금 보는 페이지를 읽으려면 툴바의 Gistlight 아이콘을 누르세요.', 'Click the Gistlight toolbar icon to read the current page.')));
   const id = videoId(url);
   const save = async (andSummarize) => {
     try {
@@ -293,14 +293,14 @@ export async function welcomeView(app) {
   const faq = (question, answer) => h('details', {}, h('summary', {}, question), h('p', {}, answer));
   return h('section', { class: 'welcome' },
     h('div', { class: 'page-head' },
-      h('h1', {}, t('LiveWiki Alter 시작하기', 'Getting started with LiveWiki Alter')),
+      h('h1', {}, t('Gistlight 시작하기', 'Getting started with Gistlight')),
       h('p', { class: 'muted' }, t(`3단계 중 ${done.filter(Boolean).length}단계 완료`, `${done.filter(Boolean).length} of 3 steps done`))),
     h('ol', { class: 'guide' },
       step(0, t('LLM 연결', 'Connect an LLM'),
         t('ChatGPT 구독, API 키, 내 컴퓨터의 모델, 웹 채팅 중 하나를 고르세요.', 'Pick a ChatGPT plan, an API key, a model on your computer or a web chat.'),
         h('button', { type: 'button', class: main(0), onclick: () => app.go('#/settings') }, ctx.connection ? t('연결 확인하기', 'Check the connection') : t('LLM 연결하기', 'Connect an LLM'))),
       step(1, t('유튜브 영상 열기', 'Open a YouTube video'),
-        t('자막이 있는 영상의 페이지를 열면 LiveWiki Alter 패널이 영상 옆에 나타납니다.', 'On the page of a video with captions, the LiveWiki Alter panel appears beside the player.'),
+        t('자막이 있는 영상의 페이지를 열면 Gistlight 패널이 영상 옆에 나타납니다.', 'On the page of a video with captions, the Gistlight panel appears beside the player.'),
         out(video.url, t('예시 영상 열기', 'Open a sample video'), next === 1)),
       step(2, t('패널에서 요약 읽기', 'Read the summary in the panel'),
         t('패널의 “영상 요약하기”를 누르면 핵심 요약, 타임라인, 아티클이 채워집니다. 먼저 결과가 어떤지 볼 수도 있습니다.', 'Press “Summarize video” in the panel for key points, a timeline and an article. You can look at a finished one first.'),

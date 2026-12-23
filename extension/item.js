@@ -442,7 +442,7 @@ export async function itemView(id, app) {
     const isDark = dark === 'dark' || (dark !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
     const menuButton = !folded && iconButton('more', t('메뉴', 'Menu'), () => openMenu(menuButton), { 'aria-haspopup': 'menu' });
     fill(top,
-      h('b', { class: 'brand' }, h('img', { src: 'icons/48.png', alt: '' }), 'LiveWiki Alter'),
+      h('b', { class: 'brand' }, h('img', { src: 'icons/48.png', alt: '' }), 'Gistlight'),
       h('div', { class: 'row actions' },
         iconButton(isDark ? 'sun' : 'moon', isDark ? t('밝은 화면으로', 'Light theme') : t('어두운 화면으로', 'Dark theme'), toggleTheme),
         menuButton,

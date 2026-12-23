@@ -22,8 +22,8 @@ jobs:
         run: |
           cp LICENSE extension/
           cd extension
-          zip -qr "../livewiki-alter-$GITHUB_REF_NAME.zip" .
+          zip -qr "../gistlight-$GITHUB_REF_NAME.zip" .
       - name: Publish the release
-        run: gh release create "$GITHUB_REF_NAME" "livewiki-alter-$GITHUB_REF_NAME.zip" --verify-tag --generate-notes
+        run: gh release create "$GITHUB_REF_NAME" "gistlight-$GITHUB_REF_NAME.zip" --verify-tag --generate-notes
         env:
           GH_TOKEN: ${{ github.token }}

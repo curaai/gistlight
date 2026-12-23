@@ -72,7 +72,7 @@ export async function signIn(another = false) {
   if (!saved.host) await store.saveChatgpt({ host }); // the same ID must be used even if this attempt fails
   const [state, nonce, verifier] = [random(), random(), random()];
   const back = await authorize(`${AUTH}/api/accounts/authorize?` + new URLSearchParams({
-    ...(account.client ? { client_id: account.client, ...(account.email && { login_hint: account.email }) } : { client_id: 'dynamic_agent_client', agent_name_hint: 'LiveWiki Alter' }),
+    ...(account.client ? { client_id: account.client, ...(account.email && { login_hint: account.email }) } : { client_id: 'dynamic_agent_client', agent_name_hint: 'Gistlight' }),
     ...(account.refused && { prompt: 'consent' }), // ask again after the user declined to share the plan
     ext_agent_host_id: host,
     response_type: 'code',

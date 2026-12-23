@@ -4,7 +4,6 @@ import * as store from './store.js';
 import { t } from './context.js';
 import { webUrl } from './page.js';
 
-const APP = 'livewiki-alter';
 const DELETED = 'deleted.json';
 const ID = /^[\w-]{1,64}$/;
 const TYPES = ['youtube', 'pdf', 'web', 'note', 'folder', 'chat', 'doc'];
@@ -144,7 +143,7 @@ export async function syncFolder(dir) {
     if (files.has(name)) {
       try {
         const data = await readJson(files.get(name));
-        check(data?.app === APP && data.item?.id === id);
+        check(store.APPS.includes(data?.app) && data.item?.id === id);
         remote = { item: cleanItem(data.item), text: cleanText(data.text) };
       } catch {
         skipped.push(name);
@@ -182,7 +181,7 @@ export async function syncFolder(dir) {
         skipped.push(name);
         continue;
       }
-      await write(dir, name, JSON.stringify({ app: APP, item: copy, text: await store.getText(id) }));
+      await write(dir, name, JSON.stringify({ app: store.APPS[0], item: copy, text: await store.getText(id) }));
     }
   }
 
@@ -247,7 +246,7 @@ async function run() {
 async function connect() {
   let dir;
   try {
-    dir = await showDirectoryPicker({ id: 'livewiki-sync', mode: 'readwrite' });
+    dir = await showDirectoryPicker({ id: 'gistlight-sync', mode: 'readwrite' });
   } catch (error) {
     if (error.name === 'AbortError') return;
     throw error;

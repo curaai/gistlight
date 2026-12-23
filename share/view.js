@@ -17,7 +17,7 @@ async function show() {
     const page = await decode(location.hash.slice(1));
     document.title = page.title;
     fill(main, render(page, { key: t('핵심 요약', 'Key points'), script: t('스크립트', 'Script'), contents: t('목차', 'Contents') }),
-      h('p', { class: 'meta' }, t('LiveWiki Alter에서 공유한 페이지입니다. 내용은 링크 안에 들어 있습니다.', 'Shared with LiveWiki Alter. The content is inside the link.')));
+      h('p', { class: 'meta' }, t('Gistlight에서 공유한 페이지입니다. 내용은 링크 안에 들어 있습니다.', 'Shared with Gistlight. The content is inside the link.')));
   } catch (error) {
     fill(main, h('p', { role: 'alert' }, error.code === 'large'
       ? t('내용이 너무 커서 열지 않았습니다.', 'This content is too large to open.')

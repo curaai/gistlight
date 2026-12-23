@@ -7,7 +7,7 @@
 
   // After a reload or update of the extension a new copy of this script arrives, and the old one leaves.
   // A DOM event, because the old copy's chrome.runtime is dead by then. A page that fakes it only loses the panel.
-  const TAKEOVER = 'livewiki-alter:panel';
+  const TAKEOVER = 'gistlight:panel';
   document.dispatchEvent(new Event(TAKEOVER));
   const stop = new AbortController();
   const { signal } = stop;
@@ -43,7 +43,7 @@
       frame.src = `${ORIGIN}/app.html?embed&v=${id}&dark=${theme}`;
       // The theme may have changed while the frame was loading.
       frame.addEventListener('load', () => dark() !== theme && post({ dark: dark() }));
-      frame.title = 'LiveWiki Alter';
+      frame.title = 'Gistlight';
       frame.allow = 'clipboard-write';
       frame.style.cssText =
         'display:block;width:100%;height:64px;border:0;border-radius:12px;margin-bottom:16px;color-scheme:auto';
