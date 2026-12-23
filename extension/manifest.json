@@ -1,8 +1,10 @@
 {
   "manifest_version": 3,
-  "name": "Gistlight",
+  "default_locale": "en",
+  "name": "__MSG_name__",
+  "short_name": "Gistlight",
   "version": "0.1.0",
-  "description": "Summarize YouTube videos, PDFs and web pages with your own LLM. 내 LLM으로 유튜브·PDF·웹페이지를 요약하고 정리합니다.",
+  "description": "__MSG_description__",
   "minimum_chrome_version": "133",
   "icons": { "16": "icons/16.png", "48": "icons/48.png", "128": "icons/128.png" },
   "action": { "default_title": "Gistlight" },

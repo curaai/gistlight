@@ -1,0 +1,8 @@
+{
+  "name": {
+    "message": "Gistlight: 유튜브·PDF·웹페이지 요약"
+  },
+  "description": {
+    "message": "쓰던 ChatGPT 구독, API 키, 로컬 모델로 유튜브, PDF, 웹페이지를 요약합니다. 가입 없는 무료 오픈소스입니다."
+  }
+}

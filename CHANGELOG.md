@@ -13,6 +13,8 @@ All notable changes to this project are listed here. The format follows [Keep a 
 - Use a ChatGPT plan instead of an API key, through OpenAI's Sign in with ChatGPT.
 - Use Claude, Gemini or ChatGPT on the web: copy the prepared prompt there and paste the reply back.
 - Send feedback by email from Settings and the item menu.
+- The name and description in Chrome follow the browser language, in Korean and English.
+- A [privacy policy](PRIVACY.md).
 
 ## [0.1.0]
 

@@ -33,3 +33,13 @@ test('the popup over YouTube can be framed there and loads files that exist', ()
   for (const [, file] of read('extension/peek.html').matchAll(/(?:href|src)="([^"]+)"/g))
     assert.ok(existsSync(new URL('../extension/' + file, import.meta.url)), file);
 });
+
+test('the name and description exist in both languages and fit the store', () => {
+  for (const lang of ['en', 'ko']) {
+    const messages = JSON.parse(read(`extension/_locales/${lang}/messages.json`));
+    for (const [field, max] of [['name', 75], ['description', 132]]) {
+      const text = messages[manifest[field].match(/^__MSG_(\w+)__$/)[1]].message;
+      assert.ok(text && text.length <= max, `${lang} ${field}`);
+    }
+  }
+});
