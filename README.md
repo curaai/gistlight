@@ -207,7 +207,7 @@ API 사용료는 고른 서비스에서 청구합니다.
 
 ## 기여와 개발
 
-이슈와 PR을 환영합니다. 시작하기 전에 [기여 안내](CONTRIBUTING.md)와 [행동 강령](CODE_OF_CONDUCT.md)을 읽어 주세요. 보안 문제는 [보안 정책](SECURITY.md)에 따라 비공개로 알려 주세요. 바뀐 내용은 [CHANGELOG](CHANGELOG.md)에 있습니다.
+이슈와 PR을 환영합니다. 버그와 의견은 [gistlight.help@gmail.com](mailto:gistlight.help@gmail.com)으로 보내도 됩니다. 시작하기 전에 [기여 안내](CONTRIBUTING.md)와 [행동 강령](CODE_OF_CONDUCT.md)을 읽어 주세요. 보안 문제는 [보안 정책](SECURITY.md)에 따라 비공개로 알려 주세요. 바뀐 내용은 [CHANGELOG](CHANGELOG.md)에 있습니다.
 
 의존성 설치도 빌드도 없습니다. 코드를 고친 뒤 `chrome://extensions`에서 새로고침 버튼을 누릅니다.
 

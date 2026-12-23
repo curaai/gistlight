@@ -433,7 +433,7 @@ export async function itemView(id, app) {
       { icon: 'folder', label: t('워크스페이스', 'Workspace'), run: () => app.openTab('#/library') },
       { icon: 'chat', label: t('위키챗', 'Wiki chat'), run: () => app.openTab('#/chat') },
       { icon: 'gear', label: t('설정', 'Settings'), run: () => app.openTab('#/settings') },
-      context.REPO && { icon: 'send', label: t('의견 보내기', 'Send feedback'), run: () => chrome.tabs.create({ url: context.REPO + '/issues' }) },
+      { icon: 'send', label: t('의견 보내기', 'Send feedback'), run: () => chrome.tabs.create({ url: context.feedbackUrl() }) },
     ]);
   }
 

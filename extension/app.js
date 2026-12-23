@@ -10,7 +10,7 @@ import { openShare, syncSettings } from './share.js';
 import { chatView } from './wikichat.js';
 import { docView, newDoc } from './doc.js';
 import { channelView } from './channel.js';
-import { ctx, REPO, t } from './lib/context.js';
+import { ctx, EMAIL, feedbackUrl, t } from './lib/context.js';
 
 // A reload or update of the extension leaves this frame behind without a runtime. Nothing it still tries can
 // work, so its errors end here. While the extension is there, they are reported as usual.
@@ -607,7 +607,7 @@ async function settingsView() {
       h('div', { class: 'row' },
         h('button', { type: 'button', onclick: async () => download(`gistlight-${new Date().toISOString().slice(0, 10)}.json`, await store.exportBackup(), 'application/json') }, icon('download'), t('내보내기', 'Export')),
         h('button', { type: 'button', onclick: () => restore.click() }, t('가져오기', 'Import')), restore)),
-    REPO && h('p', {}, out(REPO + '/issues', t('의견 보내기', 'Send feedback'))));
+    h('p', {}, out(feedbackUrl(), t('의견 보내기', 'Send feedback')), ' ' + EMAIL));
 }
 
 /** What was added this calendar month, counted from the stored items. */

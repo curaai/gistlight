@@ -195,7 +195,7 @@ Features that need a server are replaced or left out. The full list is in the [c
 
 ## Contribute and develop
 
-Issues and pull requests are welcome. Please read the [contributing guide](CONTRIBUTING.md#contributing) and the [code of conduct](CODE_OF_CONDUCT.md) first. Report security problems privately, as described in the [security policy](SECURITY.md). Changes are listed in the [changelog](CHANGELOG.md).
+Issues and pull requests are welcome. You can also email bugs and feedback to [gistlight.help@gmail.com](mailto:gistlight.help@gmail.com). Please read the [contributing guide](CONTRIBUTING.md#contributing) and the [code of conduct](CODE_OF_CONDUCT.md) first. Report security problems privately, as described in the [security policy](SECURITY.md). Changes are listed in the [changelog](CHANGELOG.md).
 
 No dependencies and no build. Edit the code, then click the reload button in `chrome://extensions`.
 
