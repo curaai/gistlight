@@ -38,8 +38,15 @@ export function parseRef(label) {
   return { s: label.match(/[\d:]+/)[0].split(':').reduce((sum, part) => sum * 60 + Number(part), 0) };
 }
 
+// Models write "text [01:02].", which leaves the period alone after the marker. [1] is a citation in the wiki chat.
+const CITED = String.raw`(?:${REF}|\[[1-9]\d?\])`;
+const STRANDED = new RegExp(String.raw`(\x60[^\x60]*\x60)|([^\s\]])[ \t]*(${CITED}(?:[ \t]*${CITED})*)([.,。!?;]+)`, 'g');
+const punctuate = (text) =>
+  text.replace(STRANDED, (whole, code, before, markers, marks) => (code ? whole : `${before}${/[.,。!?;]/.test(before) ? '' : marks} ${markers}`));
+
 /** Splits a line into {type: 'text' | 'ref' | 'mark' | 'bold' | 'code', text} pieces. */
-export function inline(text) {
+export function inline(line) {
+  const text = punctuate(line);
   const pattern = new RegExp(`(${REF})|==(.+?)==|\\*\\*(.+?)\\*\\*|\`([^\`]+)\``, 'g');
   const parts = [];
   let from = 0;

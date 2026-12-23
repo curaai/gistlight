@@ -102,3 +102,13 @@ test('measures the segments of the time strip', () => {
   assert.deepEqual(lengths([0, 50, 120], 100), [50, 50, 0]); // a start after the end
   assert.deepEqual(spans([], 100), []); // no topics: no strip
 });
+
+test('keeps the punctuation with the sentence, before its markers', () => {
+  const shown = (line) => inline(line).map((piece) => (piece.type === 'ref' ? `[${piece.text}]` : piece.text)).join('');
+  assert.equal(shown('담습니다 [01:02].'), '담습니다. [01:02]');
+  assert.equal(shown('a [01:02] [01:20]. b [p.3], c[p.4]。'), 'a. [01:02] [01:20] b, [p.3] c。 [p.4]');
+  assert.equal(shown('why [1][2]? yes [3]! so [12:34 - 13:00];'), 'why? [1][2] yes! [3] so; [12:34 - 13:00]');
+  assert.equal(shown('done. [00:19].'), 'done. [00:19]');
+  for (const same of ['at [01:02] the talk', '[00:19] Opening', 'items[0]; and x']) assert.equal(shown(same), same);
+  assert.equal(inline('`a [1].`')[0].text, 'a [1].');
+});
