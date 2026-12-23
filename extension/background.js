@@ -1,5 +1,5 @@
 import { readTab } from './lib/extract.js';
-import { setQuickMenu, syncQuickMenu } from './lib/quick.js';
+import { injectQuickMenu, setQuickMenu, syncQuickMenu } from './lib/quick.js';
 import { addWeb, createItem, getItem, onChange, settings } from './lib/store.js';
 
 // The API key lives in storage.local, so keep content scripts out of it.
@@ -17,9 +17,22 @@ const rule = (id, condition, requestHeaders) => ({
   action: { type: 'modifyHeaders', requestHeaders },
 });
 
+/**
+ * Tabs that are already open have no content script after an install, and a dead one after a reload or update.
+ * The new copy takes over from the old one.
+ */
+async function injectOpenTabs() {
+  for (const { matches, js } of chrome.runtime.getManifest().content_scripts)
+    for (const tab of await chrome.tabs.query({ url: matches }))
+      chrome.scripting.executeScript({ target: { tabId: tab.id }, files: js }).catch(() => {}); // the others still get theirs
+}
+
 chrome.runtime.onInstalled.addListener(({ reason }) => {
   if (reason === 'install') chrome.tabs.create({ url: chrome.runtime.getURL('app.html#/welcome') });
-  syncQuickMenu(); // an update drops registered content scripts
+  const fresh = reason === 'install' || reason === 'update';
+  if (fresh) injectOpenTabs();
+  // An update drops registered content scripts.
+  syncQuickMenu().then((on) => on && fresh && injectQuickMenu());
   chrome.declarativeNetRequest.updateDynamicRules({
     removeRuleIds: [1, 2, 3],
     addRules: [

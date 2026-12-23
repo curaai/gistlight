@@ -12,6 +12,10 @@ import { docView, newDoc } from './doc.js';
 import { channelView } from './channel.js';
 import { ctx, REPO, t } from './lib/context.js';
 
+// A reload or update of the extension leaves this frame behind without a runtime. Nothing it still tries can
+// work, so its errors end here. While the extension is there, they are reported as usual.
+for (const type of ['error', 'unhandledrejection']) addEventListener(type, (event) => chrome.runtime?.id || event.preventDefault());
+
 const query = new URLSearchParams(location.search);
 const EMBED = query.has('embed'); // inside youtube.com
 const PANEL = query.has('panel'); // browser side panel

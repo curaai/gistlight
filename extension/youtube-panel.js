@@ -5,12 +5,22 @@
   let current;
   let second = -1;
 
-  const post = (message) => frame?.contentWindow?.postMessage(message, ORIGIN);
+  // After a reload or update of the extension a new copy of this script arrives, and the old one leaves.
+  // A DOM event, because the old copy's chrome.runtime is dead by then. A page that fakes it only loses the panel.
+  const TAKEOVER = 'livewiki-alter:panel';
+  document.dispatchEvent(new Event(TAKEOVER));
+  const stop = new AbortController();
+  const { signal } = stop;
+  /** Also false once the extension was reloaded or removed: then this copy leaves too, before anyone takes over. */
+  const alive = () => !signal.aborted && (!!chrome.runtime?.id || (quit(), false));
+
+  const post = (message) => alive() && frame?.contentWindow?.postMessage(message, ORIGIN);
   const player = () => document.querySelector('#movie_player video');
   const dark = () => (document.documentElement.hasAttribute('dark') ? 1 : 0);
 
   /** Above the related videos: in the side column, or under the video when the window is narrow. */
   function place() {
+    if (signal.aborted) return false;
     const page = document.querySelector('ytd-watch-flexy');
     const related = page?.querySelector('#related');
     const narrow = page?.hasAttribute('is-single-column');
@@ -26,7 +36,7 @@
 
   function sync(tries = 20) {
     const id = location.pathname === '/watch' && new URLSearchParams(location.search).get('v');
-    if (!id) return;
+    if (!alive() || !id) return;
     if (!frame?.isConnected) {
       frame = document.createElement('iframe');
       const theme = dark();
@@ -60,13 +70,15 @@
     const { height, seek: to } = event.data ?? {};
     if (height) frame.style.height = height + 'px';
     if (to !== undefined) seek(to);
-  });
+  }, { signal });
 
-  new MutationObserver(() => post({ dark: dark() })).observe(document.documentElement, { attributeFilter: ['dark'] });
+  const theme = new MutationObserver(() => post({ dark: dark() }));
+  theme.observe(document.documentElement, { attributeFilter: ['dark'] });
 
-  chrome.runtime.onMessage.addListener((message) => {
+  const told = (message) => {
     if ('seek' in message) seek(message.seek);
-  });
+  };
+  chrome.runtime.onMessage.addListener(told);
 
   // Media events do not bubble, so listen in the capture phase.
   document.addEventListener(
@@ -76,8 +88,17 @@
       const now = Math.floor(event.target.currentTime);
       if (now !== second) post({ time: (second = now) });
     },
-    true,
+    { capture: true, signal },
   );
-  document.addEventListener('yt-navigate-finish', () => sync());
+  document.addEventListener('yt-navigate-finish', () => sync(), { signal });
+
+  function quit() {
+    stop.abort();
+    theme.disconnect();
+    layout.disconnect();
+    frame?.remove();
+    if (chrome.runtime?.id) chrome.runtime.onMessage.removeListener(told);
+  }
+  document.addEventListener(TAKEOVER, quit, { signal });
   sync();
 })();

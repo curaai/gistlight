@@ -8,7 +8,7 @@
 
 1. 저장소를 포크하고 내려받습니다.
 2. `chrome://extensions`에서 **개발자 모드**를 켜고 `extension` 폴더를 불러옵니다.
-3. 코드를 고친 뒤 확장 프로그램을 새로고침합니다. 열려 있던 유튜브 탭도 새로고침합니다.
+3. 코드를 고친 뒤 확장 프로그램을 새로고침합니다. 열려 있던 유튜브 탭의 패널도 새 코드로 바뀝니다.
 4. `node --test`를 실행합니다. Node.js 22 이상이 필요하고 `npm install`은 필요 없습니다.
 
 ## 지켜 주세요
@@ -45,7 +45,7 @@ Bug reports, ideas and pull requests are welcome. For a large change, open an is
 
 1. Fork and clone the repository.
 2. Open `chrome://extensions`, turn on **Developer mode** and load the `extension` folder.
-3. After an edit, reload the extension and any open YouTube tab.
+3. After an edit, reload the extension. Panels in open YouTube tabs switch to the new code.
 4. Run `node --test`. You need Node.js 22 or later, and no `npm install`.
 
 ## Ground rules

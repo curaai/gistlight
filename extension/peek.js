@@ -7,6 +7,10 @@ import { ctx, t } from './lib/context.js';
 import { addYoutube, explain, jobs, onJob, planNote, summarize, writing } from './item.js';
 import { article } from './item-tabs.js';
 
+// A reload or update of the extension leaves this frame behind without a runtime. Nothing it still tries can
+// work, so its errors end here. While the extension is there, they are reported as usual.
+for (const type of ['error', 'unhandledrejection']) addEventListener(type, (event) => chrome.runtime?.id || event.preventDefault());
+
 const YOUTUBE = 'https://www.youtube.com';
 const VIDEO_ID = /^[\w-]{11}$/;
 const query = new URLSearchParams(location.search);

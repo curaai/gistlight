@@ -75,7 +75,7 @@ Not on the Chrome Web Store yet. There is nothing to build; load the folder.
 2. Open `chrome://extensions` and turn on **Developer mode**.
 3. Click **Load unpacked** and choose the `extension` folder.
 
-Reload any YouTube tab that was already open.
+The panel also appears in YouTube tabs that were already open. If you turn the extension off and on again, reload those tabs.
 
 ## Connect an LLM
 

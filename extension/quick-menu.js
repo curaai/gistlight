@@ -1,14 +1,27 @@
 // The quick menu on web pages: a new note, save this page, hide. background.js does the work.
 (() => {
-  if (globalThis.liveWikiQuickMenu) return; // injected twice into an open tab
-  globalThis.liveWikiQuickMenu = true;
+  // A new copy takes over from an older one: after an update of the extension, or when injected twice.
+  // A DOM event, because the older copy's chrome.runtime may be dead. A page that fakes it only loses the menu.
+  const TAKEOVER = 'livewiki-alter:quick';
+  document.dispatchEvent(new Event(TAKEOVER));
+  const stop = new AbortController();
+  const { signal } = stop;
+  let retired = false;
 
   let ui = 'ko';
   let on = false;
   let y = 0.7; // height on the screen, 0 to 1
   const labels = []; // [node, attribute or null, ko, en]
   const t = (ko, en) => (ui === 'ko' ? ko : en);
-  const send = (message) => chrome.runtime.sendMessage(message);
+  // Without a runtime (the extension was reloaded or removed) nothing is sent, and nothing is thrown.
+  const send = async (message) => {
+    try {
+      return await chrome.runtime.sendMessage(message);
+    } catch (error) {
+      if (chrome.runtime?.id) throw error;
+      return { error: 'failed' };
+    }
+  };
 
   function h(tag, props = {}, ...children) {
     const node = document.createElement(tag);
@@ -147,6 +160,7 @@
       card = null;
       unsaved = () => false;
       then();
+      if (retired) end();
     };
     if (!unsaved()) return done();
     if (card.querySelector('.ask')) return;
@@ -240,11 +254,12 @@
         toggle(false);
         main.focus();
       } else close();
-    }, true);
+    }, { capture: true, signal });
 
   // ----- on, off, language, full screen -----
 
   function apply(state) {
+    if (retired) return;
     on = state.on;
     if (state.ui !== undefined && state.ui !== ui) {
       ui = state.ui;
@@ -260,19 +275,32 @@
 
   addEventListener('pointerdown', (event) => {
     if (!event.composedPath().includes(host)) toggle(false);
-  }, true);
-  document.addEventListener('fullscreenchange', () => apply({ on }));
-  chrome.runtime.onMessage.addListener((message) => {
+  }, { capture: true, signal });
+  document.addEventListener('fullscreenchange', () => apply({ on }), { signal });
+  const told = (message) => {
     if (message.type === 'quick:state') apply(message);
-  });
+  };
+  chrome.runtime.onMessage.addListener(told);
+
+  function end() {
+    stop.abort();
+    host.remove();
+    if (chrome.runtime?.id) chrome.runtime.onMessage.removeListener(told);
+  }
+  // A note that is not saved stays on screen until the user closes it, so that the text can be copied.
+  document.addEventListener(TAKEOVER, () => {
+    retired = true;
+    dock.hidden = true;
+    if (!unsaved()) end();
+  }, { signal });
 
   async function begin() {
     const state = await send({ type: 'quick:hello' });
-    if (!state) return;
+    if (!state || state.error || retired) return;
     root.append(style, dock);
     move(state.y ?? y);
     apply(state);
   }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', begin, { once: true });
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', begin, { once: true, signal });
   else begin();
 })();

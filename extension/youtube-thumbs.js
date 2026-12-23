@@ -15,6 +15,13 @@
   let current; // the video in the popup
   let title = ''; // what its card calls it, shown until the summary knows better
 
+  // As in youtube-panel.js: a new copy of this script, or the end of the extension, makes this one leave.
+  const TAKEOVER = 'livewiki-alter:thumbs';
+  document.dispatchEvent(new Event(TAKEOVER));
+  const stop = new AbortController();
+  const { signal } = stop;
+  const alive = () => !signal.aborted && (!!chrome.runtime?.id || (quit(), false));
+
   const t = (ko, en) => (ui === 'ko' ? ko : en);
   const dark = () => (document.documentElement.hasAttribute('dark') ? 1 : 0);
 
@@ -89,6 +96,7 @@
 
   function show(link, focused = null) {
     const box = link.getBoundingClientRect();
+    if (!alive()) return;
     const bar = document.querySelector('#masthead-container')?.getBoundingClientRect().bottom ?? 56;
     if (!on || box.width < 96 || box.top + 8 < bar || !videoOf(link)) return hide();
     shown = link;
@@ -117,13 +125,13 @@
     if (shown && !event.target.closest?.('#masthead-container, ytd-popup-container, tp-yt-iron-dropdown') && within(event, shown)) return;
     hide();
   }
-  document.addEventListener('pointerover', (event) => scrolled || point(event), true);
+  document.addEventListener('pointerover', (event) => scrolled || point(event), { capture: true, signal });
   document.addEventListener('pointermove', (event) => {
     if (!scrolled) return;
     scrolled = false;
     point(event);
-  }, true);
-  document.addEventListener('pointerleave', hide);
+  }, { capture: true, signal });
+  document.addEventListener('pointerleave', hide, { signal });
 
   // Scrolling moves the thumbnail away, except the scroll that brings a focused link into view.
   addEventListener('scroll', (event) => {
@@ -131,12 +139,12 @@
     if (!shown || !(event.target.contains?.(shown) ?? true)) return;
     if (from && (document.activeElement === from || document.activeElement === host)) show(shown, from);
     else hide();
-  }, { capture: true, passive: true });
-  addEventListener('resize', hide);
+  }, { capture: true, passive: true, signal });
+  addEventListener('resize', hide, { signal });
   document.addEventListener('yt-navigate-start', () => {
     dialog.close();
     hide();
-  });
+  }, { signal });
 
   // ----- keyboard: Tab goes from a thumbnail or title link to the button and on -----
 
@@ -152,12 +160,12 @@
     const link = event.target.matches('a[href]:focus-visible') && thumbFor(event.target);
     if (link) show(link, event.target);
     else if (from) hide();
-  });
+  }, { signal });
   document.addEventListener('keydown', (event) => {
     if (event.key !== 'Tab' || event.shiftKey || button.hidden || !from || event.target !== from) return;
     event.preventDefault();
     button.focus();
-  }, true);
+  }, { capture: true, signal });
   button.addEventListener('keydown', (event) => {
     if (event.key !== 'Tab' && event.key !== 'Escape') return;
     const back = from ?? shown;
@@ -173,7 +181,7 @@
 
   button.addEventListener('click', async (event) => {
     // A summary is paid for: only a click of the user's own may ask for one.
-    if (!event.isTrusted) return;
+    if (!event.isTrusted || !alive()) return;
     // Read now: YouTube reuses these elements for other videos.
     const id = shown && videoOf(shown);
     if (!id) return hide();
@@ -183,6 +191,7 @@
     hide();
     // The background notes the click before the popup looks for it. Without that note it asks again.
     await chrome.runtime.sendMessage({ type: 'quick:peek', id }).catch(() => {});
+    if (signal.aborted) return;
     dialog.classList.toggle('dark', !!dark());
     if (!frame) {
       frame = make('iframe', { title: t('요약 미리보기', 'Summary preview'), allow: 'clipboard-write', src: `${ORIGIN}/peek.html?v=${id}&dark=${dark()}` });
@@ -225,12 +234,13 @@
     if (compact !== undefined) dialog.classList.toggle('compact', !!compact);
     if (close) dialog.close();
     if (at !== undefined && VIDEO_ID.test(id) && (at === null || (Number.isFinite(at) && at >= 0))) watch(id, at);
-  });
+  }, { signal });
 
-  new MutationObserver(() => {
+  const theme = new MutationObserver(() => {
     dialog.classList.toggle('dark', !!dark());
     if (dialog.open) post({ dark: dark() });
-  }).observe(document.documentElement, { attributeFilter: ['dark'] });
+  });
+  theme.observe(document.documentElement, { attributeFilter: ['dark'] });
 
   // ----- on, off and language, from the background: content scripts cannot read storage -----
 
@@ -244,8 +254,18 @@
     dialog.close();
     hide();
   }
-  chrome.runtime.onMessage.addListener((message) => {
+  const told = (message) => {
     if (message.type === 'quick:state') apply(message);
-  });
-  chrome.runtime.sendMessage({ type: 'quick:hello' }).then((state) => state && apply(state), () => {});
+  };
+  chrome.runtime.onMessage.addListener(told);
+
+  function quit() {
+    stop.abort();
+    theme.disconnect();
+    if (dialog.open) document.documentElement.style.overflow = ''; // its close event comes too late to be heard
+    host.remove();
+    if (chrome.runtime?.id) chrome.runtime.onMessage.removeListener(told);
+  }
+  document.addEventListener(TAKEOVER, quit, { signal });
+  chrome.runtime.sendMessage({ type: 'quick:hello' }).then((state) => state && !signal.aborted && apply(state), () => {});
 })();
