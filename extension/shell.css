@@ -54,7 +54,7 @@
 /* narrow windows and the side panel: one line at the top */
 .bar #nav { flex-direction: row; align-items: center; gap: 2px; height: auto; padding: 6px; border-bottom: 1px solid var(--line); background: var(--page); }
 .bar #nav .brand { padding: 4px; }
-.bar .nav-top .fold, .bar .recent, .bar .nav-bottom button[title='Buy Me a Coffee'], .bar .nav-bottom button[title='탭에서 열기'], .bar .nav-bottom button[title='Open in a tab'] { display: none; }
+.bar .nav-top .fold, .bar .recent, .bar .nav-bottom button[title='Buy Me a Coffee'], .bar .nav-bottom button[title='GitHub Sponsors'], .bar .nav-bottom button[title='탭에서 열기'], .bar .nav-bottom button[title='Open in a tab'] { display: none; }
 .bar .nav-main, .bar .nav-bottom { flex-direction: row; }
 .bar .nav-bottom { margin-left: auto; }
 .bar #nav :is(.nav-main, .nav-bottom) button { justify-content: center; width: var(--control); padding: 0; }

@@ -11,6 +11,7 @@
 ![Chrome 133+](https://img.shields.io/badge/chrome-133%2B-18181b)
 ![No build step](https://img.shields.io/badge/build-none-18181b)
 [![Buy Me a Coffee](https://img.shields.io/badge/Buy_Me_a_Coffee-ffc53d?logo=buymeacoffee&logoColor=000)](https://buymeacoffee.com/curaai)
+[![GitHub Sponsors](https://img.shields.io/badge/GitHub_Sponsors-18181b?logo=githubsponsors)](https://github.com/sponsors/curaai)
 
 한국어 · [English](README.en.md)
 
@@ -234,7 +235,7 @@ extension/
 
 ## 후원
 
-이 프로젝트가 도움이 됐다면 [커피 한 잔](https://buymeacoffee.com/curaai)으로 응원해 주세요. 모든 기능은 후원과 관계없이 무료입니다.
+이 프로젝트가 도움이 됐다면 [커피 한 잔](https://buymeacoffee.com/curaai)이나 [GitHub Sponsors](https://github.com/sponsors/curaai)로 응원해 주세요. 모든 기능은 후원과 관계없이 무료입니다.
 
 ## 라이선스
 

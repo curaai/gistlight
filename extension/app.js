@@ -76,10 +76,12 @@ async function drawNav() {
       more);
   };
   const coffee = () => chrome.tabs.create({ url: 'https://buymeacoffee.com/curaai' });
+  const sponsor = () => chrome.tabs.create({ url: 'https://github.com/sponsors/curaai' });
   // In the top bar there is no room for everything: the rest moves into this menu.
   const more = iconButton('more', t('더 보기', 'More'), () => menu(more, [
     PANEL && { icon: 'open', label: t('탭에서 열기', 'Open in a tab'), run: () => openTab(location.hash) },
     { icon: 'coffee', label: 'Buy Me a Coffee', run: coffee },
+    { icon: 'heart', label: 'GitHub Sponsors', run: sponsor },
   ]), { class: 'icon-button nav-more' });
   fill(nav,
     h('div', { class: 'nav-top' },
@@ -95,6 +97,7 @@ async function drawNav() {
     h('div', { class: 'nav-bottom' },
       PANEL && button('open', t('탭에서 열기', 'Open in a tab'), () => openTab(location.hash)),
       button('coffee', 'Buy Me a Coffee', coffee),
+      button('heart', 'GitHub Sponsors', sponsor),
       button('gear', t('설정', 'Settings'), () => go('#/settings'), { on: page === 'settings' }),
       more),
   );
