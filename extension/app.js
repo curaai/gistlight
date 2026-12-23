@@ -75,12 +75,10 @@ async function drawNav() {
       h('a', { href: link(item), title: titleOf(item), 'aria-current': current(open) }, icon(TYPE_ICON[item.type]), h('span', {}, titleOf(item))),
       more);
   };
-  const coffee = () => chrome.tabs.create({ url: 'https://buymeacoffee.com/curaai' });
   const sponsor = () => chrome.tabs.create({ url: 'https://github.com/sponsors/curaai' });
   // In the top bar there is no room for everything: the rest moves into this menu.
   const more = iconButton('more', t('더 보기', 'More'), () => menu(more, [
     PANEL && { icon: 'open', label: t('탭에서 열기', 'Open in a tab'), run: () => openTab(location.hash) },
-    { icon: 'coffee', label: 'Buy Me a Coffee', run: coffee },
     { icon: 'heart', label: 'GitHub Sponsors', run: sponsor },
   ]), { class: 'icon-button nav-more' });
   fill(nav,
@@ -96,7 +94,6 @@ async function drawNav() {
     h('div', { class: 'recent' }, recent.length > 0 && h('h2', {}, t('최근', 'Recent')), recent.map(row)),
     h('div', { class: 'nav-bottom' },
       PANEL && button('open', t('탭에서 열기', 'Open in a tab'), () => openTab(location.hash)),
-      button('coffee', 'Buy Me a Coffee', coffee),
       button('heart', 'GitHub Sponsors', sponsor),
       button('gear', t('설정', 'Settings'), () => go('#/settings'), { on: page === 'settings' }),
       more),

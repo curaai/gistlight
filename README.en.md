@@ -10,7 +10,6 @@
 ![Manifest V3](https://img.shields.io/badge/manifest-V3-18181b)
 ![Chrome 133+](https://img.shields.io/badge/chrome-133%2B-18181b)
 ![No build step](https://img.shields.io/badge/build-none-18181b)
-[![Buy Me a Coffee](https://img.shields.io/badge/Buy_Me_a_Coffee-ffc53d?logo=buymeacoffee&logoColor=000)](https://buymeacoffee.com/curaai)
 [![GitHub Sponsors](https://img.shields.io/badge/GitHub_Sponsors-18181b?logo=githubsponsors)](https://github.com/sponsors/curaai)
 
 [한국어](README.md) · English
@@ -208,7 +207,7 @@ The YouTube panel, the side panel and the tab view all run the same `app.html`. 
 
 ## Support
 
-If this project helps you, you can [buy me a coffee](https://buymeacoffee.com/curaai) or [sponsor me on GitHub](https://github.com/sponsors/curaai). Every feature is free either way.
+If this project helps you, you can [sponsor me on GitHub](https://github.com/sponsors/curaai). Every feature is free either way.
 
 ## License
 
